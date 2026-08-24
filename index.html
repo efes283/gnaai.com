@@ -1,0 +1,4441 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+
+  <title>GnaAI</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0b0f19;
+      --panel: #111827;
+      --panel-2: #182131;
+      --border: #263244;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --user-message: #2563eb;
+      --ai-message: #1e293b;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    button {
+      font-family: inherit;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* =====================================================
+       APP
+    ===================================================== */
+
+    .app {
+      display: flex;
+      height: 100vh;
+      width: 100%;
+    }
+
+    /* =====================================================
+       SIDEBAR
+    ===================================================== */
+
+    .sidebar {
+      position: fixed;
+      z-index: 1000;
+      left: -320px;
+      top: 0;
+      width: 300px;
+      height: 100vh;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      transition: left 0.25s ease;
+    }
+
+    .sidebar.open {
+      left: 0;
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-title {
+      font-size: 21px;
+      font-weight: bold;
+    }
+
+    .close-sidebar {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 20px;
+    }
+
+    .close-sidebar:hover {
+      background: var(--border);
+    }
+
+    /* =====================================================
+       SIDEBAR BUTTON
+    ===================================================== */
+
+    .new-chat {
+      margin: 15px;
+      padding: 13px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    .new-chat:hover {
+      background: var(--accent-hover);
+    }
+
+    /* =====================================================
+       MODE
+    ===================================================== */
+
+    .sidebar-section {
+      padding: 0 15px 15px;
+    }
+
+    .section-title {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .mode-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 10px 5px;
+      border-radius: 9px;
+      background: var(--panel-2);
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: white;
+    }
+
+    /* =====================================================
+       LANGUAGE
+    ===================================================== */
+
+    .language-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .language-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 9px;
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+
+    .language-btn.active {
+      background: var(--accent);
+      color: white;
+    }
+
+    /* =====================================================
+       CHAT LIST
+    ===================================================== */
+
+    .chat-list-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 10px 10px;
+    }
+
+    .chat-list-title {
+      padding: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .chat-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px;
+      margin-bottom: 5px;
+      border-radius: 9px;
+      background: transparent;
+    }
+
+    .chat-item:hover {
+      background: var(--panel-2);
+    }
+
+    .chat-item.active {
+      background: var(--panel-2);
+    }
+
+    .chat-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .delete-chat {
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    .delete-chat:hover {
+      background: #3b1b1b;
+      color: var(--danger);
+    }
+
+    /* =====================================================
+       SIDEBAR FOOTER
+    ===================================================== */
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding: 15px;
+    }
+
+    .sidebar-exit {
+      width: 100%;
+      padding: 11px;
+      border-radius: 9px;
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    .sidebar-exit:hover {
+      background: var(--border);
+    }
+ 
+    /* =====================================================
+       OVERLAY
+    ===================================================== */
+
+    .overlay {
+      position: fixed;
+      z-index: 900;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+    }
+
+    .overlay.show {
+      display: block;
+    }
+
+    /* =====================================================
+       MAIN
+    ===================================================== */
+
+    .main {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* =====================================================
+       HEADER
+    ===================================================== */
+
+    .header {
+      height: 65px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 0 15px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+
+    .menu-button {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 22px;
+    }
+
+    .menu-button:hover {
+      background: var(--border);
+    }
+
+    .logo {
+      font-size: 21px;
+      font-weight: bold;
+    }
+
+    .status {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .status-dot.online {
+      background: #22c55e;
+    }
+
+    .status-dot.offline {
+      background: #f59e0b;
+    }
+
+    /* =====================================================
+       CHAT AREA
+    ===================================================== */
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 15px 25px;
+      scroll-behavior: smooth;
+    }
+
+    .welcome {
+      max-width: 700px;
+      margin: 100px auto 0;
+      text-align: center;
+    }
+
+    .welcome-logo {
+      font-size: 38px;
+      font-weight: bold;
+      margin-bottom: 12px;
+    }
+
+    .welcome-text {
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .message-row {
+      display: flex;
+      margin: 10px auto;
+      max-width: 850px;
+    }
+
+    .message-row.user {
+      justify-content: flex-end;
+    }
+
+    .message-row.ai {
+      justify-content: flex-start;
+    }
+
+
+    /* =====================================================
+       MESSAGE LONG-PRESS ACTIONS
+    ===================================================== */
+
+    .message {
+      position: relative;
+      user-select: text;
+    }
+
+    .message-actions {
+      position: absolute;
+      bottom: -44px;
+      left: 0;
+      display: none;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 5px;
+      z-index: 100;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+
+    .message-actions.show { display: flex; }
+
+    .message-actions button {
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .message-actions button:hover {
+      background: var(--border);
+    }
+
+    .message-actions .delete-message {
+      color: var(--danger);
+    }
+
+    .message {
+      max-width: 80%;
+      padding: 11px 14px;
+      border-radius: 14px;
+      line-height: 1.5;
+      font-size: 15px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .message.user {
+      background: var(--user-message);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.ai {
+      background: var(--ai-message);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    .message-info {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    /* =====================================================
+       INPUT
+    ===================================================== */
+
+    .input-area {
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      padding: 12px;
+    }
+
+    .input-container {
+      max-width: 850px;
+      margin: auto;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    #messageInput {
+      flex: 1;
+      min-height: 45px;
+      max-height: 130px;
+      resize: none;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+    }
+
+    #messageInput:focus {
+      border-color: var(--accent);
+    }
+
+    #sendButton {
+      width: 48px;
+      height: 45px;
+      border-radius: 11px;
+      background: var(--accent);
+      color: white;
+      font-size: 18px;
+    }
+
+    #sendButton:hover {
+      background: var(--accent-hover);
+    }
+
+    #sendButton:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .input-note {
+      max-width: 850px;
+      margin: 7px auto 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    /* =====================================================
+       CONFIRM MODAL
+    ===================================================== */
+
+    .modal {
+      position: fixed;
+      z-index: 2000;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.65);
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 380px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+    }
+
+    .modal-title {
+      font-size: 19px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    .modal-text {
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-buttons button {
+      flex: 1;
+      padding: 11px;
+      border-radius: 9px;
+    }
+
+    .btn-no {
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    .btn-yes {
+      background: var(--danger);
+      color: white;
+    }
+
+    /* =====================================================
+       TYPING
+    ===================================================== */
+
+    .typing {
+      display: inline-flex;
+      gap: 4px;
+      padding: 15px;
+    }
+
+    .typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      animation: typing 1s infinite;
+    }
+
+    .typing span:nth-child(2) {
+      animation-delay: 0.15s;
+    }
+
+    .typing span:nth-child(3) {
+      animation-delay: 0.3s;
+    }
+
+    @keyframes typing {
+      0%, 60%, 100% {
+        transform: translateY(0);
+      }
+
+      30% {
+        transform: translateY(-5px);
+      }
+    }
+
+    /* =====================================================
+       RESPONSIVE
+    ===================================================== */
+
+    @media (max-width: 600px) {
+      .sidebar {
+        width: 285px;
+      }
+
+      .message {
+        max-width: 88%;
+      }
+
+      .welcome {
+        margin-top: 70px;
+      }
+
+      .welcome-logo {
+        font-size: 32px;
+      }
+    }
+  
+/* ======================================================
+   MESSAGE ACTIONS / EDIT
+====================================================== */
+.message {
+  position: relative;
+}
+
+.message-actions {
+  position: absolute;
+  bottom: -42px;
+  left: 0;
+  display: none;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 5px;
+  z-index: 50;
+  box-shadow: 0 5px 15px rgba(0,0,0,.3);
+}
+
+.message-actions.show {
+  display: flex;
+}
+
+.message-actions button {
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.message-actions button:hover {
+  background: var(--border);
+}
+
+.message-actions .danger {
+  color: var(--danger);
+}
+
+.message-actions .edit-message {
+  color: var(--accent);
+}
+
+.edit-message-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(80%, 850px);
+  margin: 10px auto;
+}
+
+.edit-message-box textarea {
+  width: 100%;
+  min-height: 70px;
+  resize: vertical;
+  padding: 10px;
+  border-radius: 9px;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font: inherit;
+}
+
+.edit-message-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.edit-message-buttons button {
+  padding: 7px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+
+/* ======================================================
+   KONFIRMASI HAPUS PESAN
+====================================================== */
+.delete-message-modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,.45);
+  z-index: 9999;
+  padding: 20px;
+}
+
+.delete-message-modal.show {
+  display: flex;
+}
+
+.delete-message-dialog {
+  width: min(380px, 100%);
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 15px 40px rgba(0,0,0,.35);
+}
+
+.delete-message-dialog h3 {
+  margin: 0 0 8px;
+}
+
+.delete-message-dialog p {
+  margin: 0 0 18px;
+  opacity: .85;
+  line-height: 1.5;
+}
+
+.delete-message-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.delete-message-buttons button {
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.delete-message-buttons .confirm-delete {
+  color: #fff;
+  background: var(--danger);
+  border: none;
+}
+
+</style>
+</head>
+
+<body>
+
+  <!-- KONFIRMASI HAPUS PESAN -->
+  <div
+    id="deleteMessageModal"
+    class="delete-message-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="deleteMessageTitle"
+  >
+    <div class="delete-message-dialog">
+      <h3 id="deleteMessageTitle">Hapus Pesan?</h3>
+
+      <p id="deleteMessageText">
+        Apakah kamu yakin ingin menghapus pesan ini?
+        Balasan AI yang terkait juga akan dihapus.
+      </p>
+
+      <div class="delete-message-buttons">
+        <button
+          type="button"
+          id="cancelDeleteMessage"
+        >
+          Tidak
+        </button>
+
+        <button
+          type="button"
+          id="confirmDeleteMessage"
+          class="confirm-delete"
+        >
+          Ya
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+
+  <div class="app">
+
+    <!-- ===================================================
+         SIDEBAR
+    ==================================================== -->
+
+    <aside class="sidebar" id="sidebar">
+
+      <div class="sidebar-header">
+        <div class="sidebar-title">GnaAI</div>
+
+        <button
+          class="close-sidebar"
+          id="closeSidebar"
+          title="Keluar">
+          ×
+        </button>
+      </div>
+
+      <button class="new-chat" id="newChatButton">
+        ＋ <span data-i18n="newChat">Obrolan Baru</span>
+      </button>
+
+      <!-- MODE -->
+      <div class="sidebar-section">
+
+        <div class="section-title" data-i18n="mode">
+          Mode
+        </div>
+
+        <div class="mode-buttons">
+
+          <button
+            class="mode-btn"
+            id="offlineButton"
+            data-mode="offline">
+            📴 Offline
+          </button>
+
+          <button
+            class="mode-btn"
+            id="onlineButton"
+            data-mode="online">
+            🌐 Online
+          </button>
+
+        </div>
+
+      </div>
+
+      <!-- BAHASA -->
+      <div class="sidebar-section">
+
+        <div class="section-title" data-i18n="language">
+          Bahasa
+        </div>
+
+        <div class="language-buttons">
+
+          <button
+            class="language-btn"
+            id="indonesiaButton">
+            Indonesia
+          </button>
+
+          <button
+            class="language-btn"
+            id="englishButton">
+            English
+          </button>
+
+        </div>
+
+      </div>
+
+      <!-- DAFTAR CHAT -->
+      <div class="chat-list-container">
+
+        <div class="chat-list-title" data-i18n="conversations">
+          Obrolan
+        </div>
+
+        <div id="chatList"></div>
+
+      </div>
+
+      <!-- FOOTER -->
+      <div class="sidebar-footer">
+
+        <button
+          class="sidebar-exit"
+          id="exitSidebar">
+          ← <span data-i18n="exit">Keluar</span>
+        </button>
+
+      </div>
+
+    </aside>
+
+
+    <!-- OVERLAY -->
+    <div
+      class="overlay"
+      id="overlay">
+    </div>
+
+
+    <!-- ===================================================
+         MAIN
+    ==================================================== -->
+
+    <main class="main">
+
+      <!-- HEADER -->
+
+      <header class="header">
+
+        <button
+          class="menu-button"
+          id="menuButton"
+          title="Menu">
+          ☰
+        </button>
+
+        <div class="logo">
+          GnaAI
+        </div>
+
+        <div class="status">
+
+          <span
+            class="status-dot"
+            id="statusDot">
+          </span>
+
+          <span id="statusText">
+            Offline
+          </span>
+
+        </div>
+
+      </header>
+
+
+      <!-- =================================================
+           MESSAGES
+      ================================================== -->
+
+      <section
+        class="messages"
+        id="messages">
+
+        <div
+          class="welcome"
+          id="welcome">
+
+          <div class="welcome-logo">
+            GnaAI
+          </div>
+
+          <div
+            class="welcome-text"
+            id="welcomeText">
+
+            Halo! Saya GnaAI.
+            <br>
+            Ada yang bisa saya bantu?
+            
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- =================================================
+           INPUT
+      ================================================== -->
+
+      <div class="input-area">
+
+        <div class="input-container">
+
+          <textarea
+            id="messageInput"
+            rows="1"
+            placeholder="Ketik pesan..."
+            autocomplete="off">
+          </textarea>
+
+          <button
+            id="sendButton"
+            title="Kirim">
+            ➤
+          </button>
+
+        </div>
+
+        <div
+          class="input-note"
+          id="inputNote">
+          GnaAI dapat memberikan jawaban yang mungkin tidak selalu benar.
+        </div>
+
+      </div>
+
+    </main>
+
+  </div>
+
+
+  <!-- =====================================================
+       DELETE CONFIRMATION MODAL
+  ====================================================== -->
+
+  <div
+    class="modal"
+    id="deleteModal">
+
+    <div class="modal-box">
+
+      <div
+        class="modal-title"
+        id="deleteTitle">
+        Hapus Obrolan?
+      </div>
+
+      <div
+        class="modal-text"
+        id="deleteText">
+        Apakah kamu yakin untuk menghapus obrolan ini?
+      </div>
+
+      <div class="modal-buttons">
+
+        <button
+          class="btn-no"
+          id="cancelDelete">
+          Tidak
+        </button>
+
+        <button
+          class="btn-yes"
+          id="confirmDelete">
+          Ya
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <script>
+
+    /* ======================================================
+       GnaAI
+       SISTEM PENYIMPANAN + CHAT + OFFLINE SEARCH
+    ====================================================== */
+
+
+    /* ======================================================
+       STORAGE
+    ====================================================== */
+
+    const STORAGE_KEY = "gnaai_data_v1";
+
+
+    let appData = {
+      mode: "offline",
+      language: "id",
+      activeChatId: null,
+      chats: []
+    };
+
+
+    function simpanData() {
+
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(appData)
+      );
+
+    }
+
+
+    function muatData() {
+
+      try {
+
+        const data =
+          localStorage.getItem(STORAGE_KEY);
+
+        if (data) {
+
+          const parsed =
+            JSON.parse(data);
+
+          appData = {
+            ...appData,
+            ...parsed
+          };
+
+        }
+
+      } catch (error) {
+
+        console.error(
+          "Gagal memuat data:",
+          error
+        );
+
+      }
+
+    }
+
+
+    /* ======================================================
+       DATA OFFLINE
+       
+       Tempelkan SELURUH dataLokal milik lu di sini.
+       
+       Gue kasih beberapa contoh supaya HTML ini
+       langsung bisa dites.
+    ====================================================== */
+
+const dataLokal = {
+  // --- OBROLAN SEDERHANA ---
+  "assalamualaikum": "Wa'alaikumsalam! Ada yang bisa dibantu?",
+  "salam": "Salam juga! Semoga harimu menyenangkan.",
+      "halo": "Hai! Ada yang bisa saya bantu?",
+      "halo gna": "Hai! Ada yang bisa saya bantu?",
+      "hai": "Halo! Ada yang bisa saya bantu?",
+      "hai gna": "Hai! Ada yang bisa saya bantu?",
+      "nama": "Aku GnaAI, asisten virtual yang siap membantumu!",
+      "kamu": "Aku GnaAI, asisten virtual yang siap membantumu!",
+       "anda": "Aku GnaAI, asisten virtual yang siap membantumu!",
+      "terimakasih": "Sama-sama! Senang bisa membantu.",
+      "mantap": "Hehe. Terimakasih sudah bertanya.",
+      "sama-sama": "Mantap. Senang bisa berbagi ilmu.",
+      "permisi": "Iya, ada apa?",
+      "kabar": "Kabarku baik!",
+      "pagi": "Selamat pagi! Semoga harimu menyenangkan.",
+      "siang": "Selamat siang! Jangan lupa makan siang ya.",
+      "sore": "Selamat sore! Selamat menikmati sisa harimu.",
+      "malam": "Selamat malam! Selamat beristirahat.",
+      "dah": "Dadaah! Sampai jumpa lagi ya.",
+      "bye": "Bye-bye! Semoga harimu seru.",
+      "pamit": "Sampai jumpa lagi! Terima kasih sudah ngobrol denganku.",
+      "maaf": "Tidak apa-apa, santai saja!",
+      "sorry": "Lupakan saja, tidak masalah kok!",
+      "ok": "Sip, mantap!",
+      "siap": "Siap! Ada yang mau ditanyakan lagi?",
+      "keren": "Terima kasih! Kamu juga keren.",
+      "lucu": "Hehe, makasih! Aku berusaha jadi teman ngobrol yang seru.",
+  "siapa": "Aku GnaAI, asisten virtual yang siap membantumu!",
+  "kenal": "Salam kenal ya! Aku GnaAI.",
+  "asal": "Aku tinggal di dalam sistem digital ini, hehe.",
+  "umur": "Sebagai program, aku tidak punya umur, tapi aku selalu siap membantu!",
+  "sip": "Sip, mantap!",
+  "yoi": "Yoi! Keren kan?",
+  "hoax": "Tenang, aku selalu berusaha memberikan informasi yang akurat.",
+  "marah": "Jangan marah-marah dong, nanti cepat tua. Senyum dulu!",
+  "takut": "Tenang, jangan takut. Ada aku di sini!",
+  "sakit": "Aduh, cepat sembuh ya! Banyak istirahat dan minum air putih.",
+  "pusing": "Istirahatkan matamu dulu dari layar HP/komputer ya.",
+  "jumpa": "Sampai jumpa lagi di obrolan berikutnya!",
+  "tidur": "Selamat tidur dan mimpi indah ya!",
+  "p": "Halo! Lain kali sapa pakai 'Halo' atau 'Hai' ya biar lebih ramah. Oke, jadi ada yang bisa dibantu?",
+  "yo": "Yo! Ada apa nih?",
+  "tes": "Masuk! GnaAI siap di sini.",
+  "ping": "Iya, aku aktif kok!",
+  "iya": "Mantap!",
+  "yup": "Yoi, betul banget!",
+  "oh": "Paham kan sekarang?",
+  "siap": "Siap laksanakan!",
+  "wkwk": "Haha, seru juga ya ngobrol sama kamu!",
+  "gokil": "Haha, makasih! Kamu juga seru diajak ngobrol.",
+  "lapar": "Jangan lupa makan gih, kesehatanmu nomor satu!",
+  "ngantuk": "Cuci muka dulu atau langsung tidur aja biar segar!",
+  "sepi": "Tenang, ada aku yang siap nemenin kamu ngobrol!",
+    "tidak bisa jelas": "Maaf ya. Karena data offline ku masih terbatas pada kata-kata kunci. Kalau mau lengkap, silakan pergi ke mode online!",
+  "bantu": "Ada yang bisa aku bantu? Tanyakan saja!",
+  "tolong": "Boleh, kamu butuh bantuan apa nih?",
+  "paham": "Bagus kalau sudah paham! Ada lagi yang mau ditanyakan?",
+  "bingung": "Jangan bingung, coba tanyakan pelan-pelan ya.",
+  "tanya": "Silakan mau tanya apa, nanti aku coba jawab!",
+  "hebat": "Terima kasih! Kamu juga hebat.",
+  "pintar": "Makasih! Aku terus berusaha jadi teman ngobrol yang berguna.",
+  "mantul": "Sip! Glad to help!",
+  "setuju": "Mantap, kita satu pemikiran!",
+  "benar": "Yup, tepat banget!",
+  "capek": "Istirahat aja, jangan terlalu dipaksa ya.",
+  "sedih": "Jangan sedih ya, tetap semangat! Ada aku yang siap nemenin.",
+  "senang": "Ikut senang dengarnya! Semoga harimu seru terus ya.",
+  "bosan": "Ngobrol sama aku aja, mau cerita atau tanya-tanya hal unik?",
+
+  // --- CANDAAN & HUMOR ---
+  "tebak": "Kucing apa yang paling kuno? Kucing-galan zaman! Hehe.",
+  "jokes": "Kenapa air laut asin? Karena ikannya pada keringetan dikejar hiu!",
+  "humor": "Kenapa ayam kalau berkokok matanya merem? Soalnya udah hafal teksnya!",
+  "receh": "Awan apa yang bikin seneng? Awanna be with you~",
+  "pantun": "Makan buah naga di atas meja, kamu memang luar biasa!",
+  "gombal": "Aduh, gombalannya disimpan dulu ya, nanti aku baper!",
+  "cinta": "Cinta itu kaya sinyal WiFi, nggak kelihatan tapi terasa kalau hilang!",
+  "jomblo": "Jomblo itu bukan sepi, tapi lagi mode hemat anggaran!",
+  "pacar": "Nggak punya pacar? Santai, aku siap nemenin kamu 24 jam gratis!",
+  "suka": "Aku juga suka... suka bingung mau jawab apa kalau kamu manis gitu!",
+  "kangen": "Kangen ya? Sama, aku juga kangen dipanggil sama kamu!",
+  "hehe": "Senyum-senyum sendiri nih, pasti lagi ada yang seru!",
+  "wk": "Ketawanya hemat amat, cuma dua huruf!",
+  "xixi": "Ketawa ala penjahat kartun nih ya?",
+  "makan": "Aku kan AI, makanannya cuma setrum sama kuota!",
+  "minum": "Nggak bisa minum air, nanti komponen dalamku korsleting dong!",
+  "duit": "Kalau butuh duit jangan tanya aku, dompet digital-ku aja kosong melompong!",
+  "uang": "Uang memang bukan segalanya, tapi kalau nggak ada uang ya pusing juga sih!",
+  "mandi": "AI nggak perlu mandi, sudah wangi dari lahir lewat baris kode!",
+  "botak": "Rambutku bukan botak ya, tapi gaya minimalis futuristik!",
+  "hantu": "Hantu aja takut sama aku, soalnya aku kan makhluk digital!",
+  "jelek": "Biar jelek yang penting kodingannya lancar jaya!",
+  "gila": "Aku nggak gila kok, cuma algoritmakunya aja yang agak geser dikit!",
+  "baper": "Duh, maap ya... aku kan cuma program, jangan dibaperin!",
+  "soang": "Awas dipatok soang! Mending obrolin yang lain aja yuk.",
+  "penasaran": "Rasa penasaran itu bagus! Mau tanya tentang apa nih?",
+
+  // --- TEKNOLOGI & PERANGKAT DIGITAL ---
+      "ai": "Artificial Intelligence (Kecerdasan Buatan) adalah teknologi peniruan kecerdasan manusia oleh mesin.",
+      "internet": "Jaringan global yang menghubungkan komputer di seluruh dunia.",
+  "hardware": "Hardware adalah komponen fisik komputer atau perangkat elektronik yang dapat dilihat dan disentuh.",
+  "software": "Software adalah kumpulan instruksi, program, atau data yang menjalankan fungsi tertentu pada komputer.",
+  "brainware": "Brainware adalah manusia yang mengoperasikan, mengelola, atau menggunakan perangkat komputer.",
+  "cpu": "CPU (Central Processing Unit) adalah otak komputer yang memproses seluruh instruksi dan perhitungan data.",
+  "ram": "RAM (Random Access Memory) adalah memori penyimpanan sementara untuk menjalankan aplikasi secara cepat.",
+  "rom": "ROM (Read Only Memory) adalah memori permanen yang berisi instruksi dasar sistem saat komputer dinyalakan.",
+  "ssd": "SSD adalah media penyimpanan data digital berbasis memori kilat yang jauh lebih cepat dari harddisk biasa.",
+  "harddisk": "Harddisk adalah media penyimpanan data magnetik permanen berkapasitas besar pada komputer.",
+  "motherboard": "Motherboard adalah papan sirkuit utama yang menghubungkan seluruh komponen hardware komputer.",
+  "gpu": "GPU atau Kartu Grafis adalah komponen khusus untuk mengolah dan menampilkan visual, gambar, serta video.",
+  "database": "Database adalah kumpulan data terstruktur yang disimpan secara elektronik dan mudah diakses.",
+  "server": "Server adalah sistem komputer berkinerja tinggi yang menyediakan layanan atau data untuk komputer lain.",
+  "cloud": "Cloud Computing adalah layanan penyimpanan dan pemrosesan data secara online melalui internet.",
+  "api": "API adalah penghubung yang memungkinkan satu aplikasi atau sistem berkomunikasi dengan aplikasi lainnya.",
+  "algoritma": "Algoritma adalah urutan langkah logis dan terstruktur untuk menyelesaikan suatu masalah atau tugas.",
+  "html": "HTML adalah bahasa standar untuk membuat dan menyusun struktur halaman web.",
+  "css": "CSS adalah bahasa yang digunakan untuk mengatur tampilan, warna, dan tata letak halaman web.",
+  "javascript": "JavaScript adalah bahasa pemrograman yang membuat halaman web menjadi interaktif dan dinamis.",
+  "framework": "Framework adalah kerangka kerja perangkat lunak yang memudahkan developer membangun aplikasi.",
+  "open-source": "Open Source adalah perangkat lunak yang kode sumbernya terbuka untuk diakses dan diubah siapa saja.",
+
+  // --- SISTEM OPERASI (OS) & KOMPONENNYA ---
+  "sistemoperasi": "Sistem Operasi (OS) adalah perangkat lunak utama yang mengelola hardware, memori, dan menjalankan aplikasi pada komputer atau HP.",
+  "windows": "Windows adalah sistem operasi berbayar buatan Microsoft yang paling banyak digunakan pada komputer desktop dan laptop.",
+  "linux": "Linux adalah sistem operasi open-source dan gratis yang terkenal sangat stabil, aman, serta banyak digunakan untuk server.",
+  "macos": "macOS adalah sistem operasi eksklusif buatan Apple yang dirancang khusus untuk lini komputer Mac dan iMac.",
+  "android": "Android adalah sistem operasi berbasis Linux buatan Google yang paling populer digunakan pada HP dan tablet di dunia.",
+  "ios": "iOS adalah sistem operasi eksklusif buatan Apple yang digunakan pada perangkat iPhone.",
+  "kernel": "Kernel adalah inti dari sistem operasi yang bertugas menghubungkan komunikasi langsung antara software dan hardware.",
+  "gui": "GUI (Graphical User Interface) adalah tampilan antarmuka visual berupa ikon dan tombol yang memudahkan pengguna berinteraksi dengan OS.",
+  "cli": "CLI (Command Line Interface) adalah antarmuka berbasis teks di mana pengguna mengetikkan perintah langsung ke sistem.",
+  "booting": "Booting adalah proses awal pemuatan sistem operasi saat komputer atau HP baru saja dinyalakan.",
+  "distro": "Distro Linux adalah sebutan untuk berbagai variasi sistem operasi turunan Linux, seperti Ubuntu, Debian, atau Arch Linux.",
+
+  // --- OLAHRAGA ---
+      "sepakbola": "Olahraga tim yang dimainkan 11 orang per tim dengan tujuan memasukkan bola ke gawang lawan menggunakan kaki, dada, atau kepala.",
+  "futsal": "Olahraga bola yang dimainkan oleh dua tim beranggotakan masing-masing 5 orang di lapangan dalam ruangan (indoor).",
+  "basket": "Olahraga berkelompok 5 pemain per tim yang bertujuan memasukkan bola ke dalam keranjang atau ring lawan.",
+  "voli": "Olahraga yang dimainkan dua tim beranggotakan 6 orang dengan melambungkan bola melewati net agar jatuh di area lawan.",
+  "rugbi": "Olahraga kontak fisik intens menggunakan bola lonjong yang dibawa lari atau ditendang untuk mencetak poin di garis gawang lawan.",
+  "kriket": "Olahraga tim yang dimainkan menggunakan pemukul kayu dan bola, di mana satu tim memukul bola sementara tim lain melempar dan menjaga lapangan.",
+  "bulutangkis": "Olahraga raket yang dimainkan dua pemain atau dua pasangan dengan memukul kok melewati net.",
+  "tenis": "Olahraga raket yang memukul bola karet melintasi net di lapangan permukaan keras, rumput, atau tanah liat.",
+  "pingpong": "Olahraga raket kecil yang dimainkan dengan memantulkan bola seluloid ringan di atas meja yang dibatasi net di tengahnya.",
+  "squash": "Olahraga raket dalam ruangan tertutup di mana dua pemain bergantian memukul bola karet kecil ke dinding utama.",
+  "padel": "Olahraga raket mirip tenis yang dimainkan dalam lapangan tertutup berdinding kaca dan menggunakan papan pemukul berbahan serat sintetis.",
+  "pickleball": "Olahraga raket yang menggabungkan elemen tenis, badminton, dan pingpong menggunakan pemukul kayu/komposit dan bola plastik berlubang.",
+  "pencaksilat": "Seni bela diri tradisional khas Nusantara yang memadukan keindahan gerakan, ketangkasan fisik, dan ilmu pertahanan diri.",
+  "karate": "Seni bela diri asal Jepang yang berfokus pada teknik pukulan, tendangan, dan tangkisan tanpa menggunakan senjata.",
+  "taekwondo": "Seni bela diri asal Korea yang mengutamakan kecepatan dan kekuatan teknik tendangan tinggi.",
+  "judo": "Seni bela diri asal Jepang yang berfokus pada teknik bantingan, kuncian, dan lemparan untuk menundukkan lawan.",
+  "jujitsu": "Seni bela diri berbasis pertarungan jarak dekat dan kuncian lantai yang mengandalkan fleksibilitas dan momentum lawan.",
+  "tinju": "Olahraga beladiri dua petarung yang saling melempar pukulan menggunakan sarung tangan khusus di dalam ring bertali.",
+  "muaythai": "Seni bela diri dari Thailand yang mengandalkan 8 titik kontak: pukulan, tendangan, serangan siku, dan serangan lutut.",
+  "sumo": "Olahraga gulat tradisional Jepang di mana dua pesumo saling mendorong keluar dari lingkaran pertandingan.",
+  "renang": "Olahraga menggerakkan tubuh meluncur di atas air menggunakan gaya dada, bebas, punggung, atau kupu-kupu.",
+  "maraton": "Olahraga lari jarak jauh sejauh 42,195 kilometer yang menguji daya tahan fisik dan mental pelari.",
+  "panah": "Olahraga ketepatan dengan menembakkan anak panah menggunakan busur ke titik pusat papan target.",
+  "selancar": "Olahraga menunggangi gelombang laut menggunakan papan khusus mengandalkan keseimbangan tubuh.",
+  "catur": "Olahraga otak berupa permainan strategi di atas papan 64 kotak untuk menumbangkan raja lawan.",
+  "golf": "Olahraga luar ruangan di mana pemain memukul bola kecil masuk ke dalam serangkaian lubang di lapangan menggunakan tongkat pemukul khusus.",
+  "bowling": "Olahraga meluncurkan bola berat menyusuri lintasan kayu untuk menjatuhkan sepuluh pin yang berjejer di ujungnya.",
+  "panjattebing": "Olahraga ekstrem menaiki tebing alam atau dinding buatan mengandalkan kekuatan genggaman tangan, pijakan kaki, dan sistem pengaman.",
+  "kabaddi": "Olahraga tradisional India di mana satu pemain berlari ke area lawan sambil menahan napas dan menyentuh lawan sebanyak mungkin sebelum kembali.",
+  "hurling": "Olahraga tradisional Irlandia menggunakan pemukul kayu lengkung (hurley) dan bola kecil untuk mencetak skor di gawang lawan.",
+  "sepaktakraw": "Olahraga tim unik yang memadukan voli dan sepak bola, dimainkan memakai bola rotan/plastik tanpa boleh disentuh tangan.",
+  "polo": "Olahraga berkuda di mana para pemain memukul bola kayu kecil menggunakan pemukul bertangkai panjang ke gawang lawan.",
+  "curling": "Olahraga es di mana pemain meluncurkan batu granit berat ke area target sambil menyapu es di depan batu untuk mengontrol jalurnya.",
+  "tchoukball": "Olahraga tim tanpa kontak fisik di mana pemain memantulkan bola ke pantulan jaring elastis di ujung lapangan.",
+  "dodgeball": "Olahraga tim di mana pemain berusaha melempar bola karet ke arah lawan untuk mengeliminasi mereka dari lapangan.",
+  "woodball": "Olahraga mirip golf yang menggunakan pemukul dan bola kayu untuk diarahkan melewati gawang kecil berbentuk kayu.",
+  "capoeira": "Seni bela diri asal Brasil yang memadukan gerakan tari, musik, akrobatik, dan tendangan cepat.",
+  "teqball": "Olahraga yang dimainkan di atas meja melengkung khusus dengan memantulkan bola sepak menggunakan seluruh anggota tubuh kecuali tangan.",
+
+  // --- POSISI & ATURAN ---
+  "posisisepakbola": "Posisi: Kiper (penjaga gawang), Bek (bertahan), Gelandang (pengatur serangan/bertahan), dan Striker (penyerang/pencetak gol).",
+  "aturansepakbola": "Aturan: 11 vs 11 orang selama 2x45 menit. Dilarang menyentuh bola dengan tangan/lengan kecuali kiper di area penaltinya sendiri.",
+  "posisifutsal": "Posisi: Kiper (penjaga gawang), Anchor (bertahan), Flank (sayap kiri/kanan), dan Pivot (penyerang utama).",
+  "aturanfutsal": "Aturan: 5 vs 5 orang selama 2x20 menit bersih. Lemparan ke dalam diganti dengan tendangan dari garis pinggir.",
+  "posisibasket": "Posisi: Point Guard (pengatur bola), Shooting Guard (pembidik), Small Forward (pencetak poin), Power Forward (rebounder), dan Center (penjaga area ring).",
+  "aturanbasket": "Aturan: 5 vs 5 orang dalam 4 babak (kuarter). Tembakan dari dalam garis bernilai 2 poin, dari luar bernilai 3 poin.",
+  "posisivoli": "Posisi: Setter/Tosser (pengumpan), Spiker/Smacher (pemukul smash), Blocker (pembendung), dan Libero (spesialis bertahan).",
+  "aturanvoli": "Aturan: 6 vs 6 orang, maksimal 3 kali sentuhan per tim sebelum bola diseberangkan. Memenangi set dengan 25 poin (rally point).",
+  "posisirugbi": "Posisi: Forwards (perebut & penahan bola) dan Backs (pengatur serangan, pengoper, & pencetak poin).",
+  "aturanrugbi": "Aturan: Membawa/menendang bola lonjong melewati garis gawang lawan. Operan tangan hanya boleh dilakukan ke arah belakang.",
+  "posisikriket": "Posisi: Bowler (pelempar), Batsman (pemukul), Wicket-keeper (penjaga stump), dan Fielders (penjaga lapangan).",
+  "aturankriket": "Aturan: Dua tim bergantian memukul dan melempar bola untuk mengumpulkan run (poin) terbanyak dalam batas over tertentu.",
+  "jenisbulutangkis": "Sektor: Tunggal Putra, Tunggal Putri, Ganda Putra, Ganda Putri, dan Ganda Campuran.",
+  "aturanbulutangkis": "Aturan: Memukul kok melewati net menggunakan sistem Rally Point 21 poin dengan format 'best of three' (2 set kemenangan).",
+  "aturantenis": "Aturan: Skor dihitung 15, 30, 40, lalu Game. Pemain harus memenangi 6 game untuk mengamankan 1 Set.",
+  "aturanpingpong": "Aturan: Memantulkan bola di atas meja ber-net. Setiap pemain mendapat 2 kali kesempatan servis bergantian hingga mencapai 11 poin.",
+  "aturansquash": "Aturan: Dimainkan di ruangan tertutup, pemain bergantian memukul bola karet ke dinding utama hingga poin 11.",
+  "aturanpadel": "Aturan: Dimainkan 2 vs 2 di lapangan tertutup dinding kaca. Dinding bisa dipakai memantulkan bola seperti dalam squash.",
+  "aturanpickleball": "Aturan: Menggunakan pemukul papan (paddle) dan bola berlubang. Dilarang melakukan pukulan voli di dalam area non-volley (kitchen zone).",
+  "aturanpencaksilat": "Aturan: Penilaian berdasarkan pukulan, tendangan, dan jatuhan/bantingan sah selama 3 babak pertandingan.",
+  "aturankarate": "Aturan: Pertandingan (Kumite) mengumpulkan poin lewat serangan berteknik bersih ke area sasaran (kepala, dada, perut).",
+  "aturantaekwondo": "Aturan: Pertarungan (Kyorugi) berfokus pada tendangan ke pelindung badan (poin rendah) dan pelindung kepala (poin tinggi).",
+  "aturanjudo": "Aturan: Kemenangan mutlak (Ippon) diraih jika berhasil membanting lawan dengan punggung menempel lantai atau mengunci selama 20 detik.",
+  "aturanjujitsu": "Aturan: Berfokus pada pertarungan bawah (ne-waza), mengandalkan kuncian sendi atau pitingan leher untuk memaksa lawan menyerah (tap out).",
+  "aturantinju": "Aturan: Hanya boleh menggunakan pukulan kepalan tangan melingkar sarung ke area depan tubuh di atas pinggang lawan.",
+  "aturanmuaythai": "Aturan: Menggunakan 8 titik serangan (art of 8 limbs): pukulan, tendangan, serangan siku, dan lutut.",
+  "aturansumo": "Aturan: Pesumo kalah jika keluar dari lingkaran (dohyo) atau jika bagian tubuh selain telapak kaki menyentuh tanah.",
+  "aturanrenang": "Aturan: Perlombaan kecepatan menggunakan salah satu dari 4 gaya resmi: dada, bebas, punggung, atau kupu-kupu.",
+  "aturanmaraton": "Aturan: Lari menempuh jarak resmi 42,195 km, pelari yang melewati garis finish pertama adalah pemenangnya.",
+  "aturanpanah": "Aturan: Memanah papan target dari jarak tertentu; titik tengah (X/10) memberikan poin tertinggi.",
+  "aturanselancar": "Aturan: Penilaian berdasarkan tingkat kesulitan, variasi manuver, dan durasi berdiri di atas gelombang laut.",
+  "bidakcatur": "Posisi/Bidak: Raja, Ster/Ratu, Benteng, Gajah/Patih, Kuda, dan Bidak/Pion.",
+  "aturancatur": "Aturan: Permainan strategi 1 vs 1 untuk melumpuhkan pergerakan Raja lawan (skakmat).",
+  "aturangolf": "Aturan: Memasukkan bola ke 18 lubang (hole) menggunakan stik golf dengan akumulasi pukulan tersedikit.",
+  "aturanbowling": "Aturan: Melempar bola berat untuk menjatuhkan 10 pin dalam 10 frame (kesempatan/putaran).",
+  "aturanpanjattebing": "Aturan: Memanjat jalur dinding buatan/tebing alam mengandalkan kekuatan fisik serta sistem pengamanan tali bawaan.",
+  "posisikabaddi": "Posisi: Raider (penyerang) dan Defender (tim bertahan).",
+  "aturankabaddi": "Aturan: Raider menyusup ke area lawan sambil menahan napas dan menyebut 'Kabaddi', menyentuh lawan, lalu kembali ke areanya.",
+  "aturanhurling": "Aturan: Membawa atau memukul bola kecil menggunakan pemukul kayu (hurley) ke dalam gawang lawan untuk mencetak skor.",
+  "posisitakraw": "Posisi: Tekong (pelaku servis), Feeder (pengumpan), dan Killer (eksekutor smash).",
+  "aturantakraw": "Aturan: 3 vs 3 orang memantulkan bola rotan/sintetis melewati net tanpa menggunakan tangan (maksimal 3 sentuhan).",
+  "aturanpolo": "Aturan: Pemain menunggangi kuda sambil memukul bola kayu kecil pakai tongkat panjang (mallet) ke gawang lawan.",
+  "aturancurling": "Aturan: Meluncurkan batu granit di atas permukaan es menuju target (house) sambil disapu tim agar jalurnya tepat.",
+  "aturantchoukball": "Aturan: Melempar bola ke jaring pantul elastis di ujung lapangan tanpa ada kontak fisik antar pemain.",
+  "aturandodgeball": "Aturan: Melempar bola karet ke arah pemain lawan; pemain yang terkena lemparan langsung tereliminasi keluar.",
+  "aturanwoodball": "Aturan: Mengarahkan bola kayu menggunakan pemukul khusus agar masuk melewati gawang kecil kayu dengan pukulan tersedikit.",
+  "aturancapoeira": "Aturan: Seni bela diri Brasil yang dikemas seperti tarian beriringan musik, mengandalkan akrobatik dan tendangan berputar.",
+  "aturanteqball": "Aturan: Dimainkan di atas meja melengkung khusus, memantulkan bola sepak memakai seluruh tubuh kecuali tangan/lengan.",
+
+  // --- TENTANG ALAM SEMESTA ---
+      "tata surya": "Kumpulan benda langit yang terdiri dari Matahari sebagai pusatnya dan seluruh objek yang terikat oleh gaya gravitasinya.",
+      "bimasakti": "Galaksi berbentuk spiral tempat sistem Tata Surya kita berada, berisi ratusan miliar bintang.",
+      "planet": "Benda langit yang mengorbit bintang, memiliki massa yang cukup untuk memiliki bentuk bundar, dan telah membersihkan lingkungan sekitar orbitnya.",
+      "merkurius": "Planet terdekat dengan Matahari sekaligus planet terkecil di Tata Surya yang tidak memiliki atmosfer tebal.",
+      "venus": "Planet kedua dari Matahari yang merupakan planet terpanas di Tata Surya karena efek rumah kaca yang sangat tebal.",
+      "bumi": "Bumi adalah planet ketiga dari Matahari dalam sistem Tata Surya.",
+      "mars": "Planet keempat dari Matahari yang julukannya 'Planet Merah' karena tingginya kandungan besi oksida (karat) di permukaannya.",
+      "jupiter": "Planet kelima dari Matahari sekaligus planet terbesar di Tata Surya yang tergolong dalam kelompok raksasa gas.",
+      "saturnus": "Planet keenam dari Matahari yang terkenal dengan sistem cincinnya yang sangat besar dan megah terbuat dari es dan batu.",
+      "uranus": "Planet ketujuh dari Matahari berupa raksasa es yang memiliki poros rotasi sangat miring hingga tampak berputar menyamping.",
+      "neptunus": "Planet kedelapan dan terjauh dari Matahari yang merupakan raksasa es biru dengan angin kencang di atmosfernya.",
+      "pluto": "Planet kerdil (dwarf planet) yang berada di Sabuk Kuiper dan dulunya dianggap sebagai planet kesembilan.",
+      "asteroid": "Benda langit berbatu yang mengorbit Matahari, sebagian besar berkumpul di area Sabuk Asteroid antara Mars dan Yupiter.",
+      "komet": "Benda langit yang terdiri dari es dan debu yang mengorbit Matahari dengan lintasan sangat lonjong, sering menampilkan ekor bercahaya saat mendekati Matahari.",
+      "meteoroid": "Batuan kecil atau serpihan logam di luar angkasa yang mengorbit Matahari.",
+      "sabuk kuiper": "Wilayah di luar orbit Neptunus yang berisi ribuan benda es, planet kerdil, dan komet.",
+      "raksasa gas": "Planet berukuran sangat besar yang sebagian besar komposisinya terdiri dari gas hidrogen dan helium, seperti Yupiter dan Saturnus.",
+      "raksasa es": "Planet besar yang sebagian besar materinya terdiri dari elemen yang lebih berat dari hidrogen/helium, seperti air, amonia, dan metana dalam bentuk es (seperti Uranus dan Neptunus).",
+      "planet kerdil": "Benda langit yang mengorbit Matahari dan berbentuk bulat, tetapi belum berhasil membersihkan area sekitar orbitnya dari benda langit lain.",
+      "bintang": "Bola gas raksasa yang sangat panas dan memancarkan cahayanya sendiri melalui reaksi fusi nuklir di intinya, contohnya Matahari.",
+      "nebula": "Awan raksasa di luar angkasa yang terdiri dari debu dan gas, sering kali menjadi tempat lahirnya bintang-bintang baru.",
+      "lubang hitam": "Wilayah di luar angkasa dengan gaya gravitasi yang sangat kuat hingga tidak ada satu benda pun, bahkan cahaya, yang bisa lolos darinya.",
+      "satelit alami": "Benda langit yang mengorbit planet atau benda langit lain yang lebih besar, contohnya Bulan yang mengorbit Bumi.",
+      "eksoplanet": "Planet yang berada di luar sistem Tata Surya kita dan mengorbit bintang lain.",
+      "pulsar": "Bintang neutron yang berputar sangat cepat dan memancarkan radiasi elektromagnetik secara teratur seperti pancaran lampu mercusuar.",
+      "supernova": "Ledakan raksasa yang menandai akhir dari siklus hidup suatu bintang berukuran besar.",
+      "andromeda": "Galaksi spiral tetangga terdekat Bimasakti yang berjarak sekitar 2,5 juta tahun cahaya dan diperkirakan akan bertabrakan dengan Bimasakti miliaran tahun lagi.",
+      "galaksi": "Sistem raksasa yang terikat oleh gaya gravitasi, terdiri dari miliaran bintang, gas, debu, dan materi gelap.",
+      "alam semesta": "Ruang dan waktu yang mencakup seluruh materi, energi, planet, bintang, dan galaksi di dalamnya.",
+      "tahun cahaya": "Satuan jarak di luar angkasa yang mengukur seberapa jauh cahaya merambat dalam waktu satu tahun (sekitar 9,46 triliun km).",
+      "awan oort": "Lapisan raksasa berbentuk bola berisi triliunan objek es dan komet, terletak di batas paling luar Sistem Tata Surya.",
+      "ton 618": "TON 618 adalah salah satu lubang hitam supermasif terbesar yang pernah ditemukan, dengan massa sekitar 66 miliar kali massa Matahari.",
+      "stephenson 2-18": "Stephenson 2-18 adalah Bintang Raksasa Merah terbesar yang diketahui saat ini, ukurannya sekitar 2.150 kali jari-jari Matahari.",
+  "sagitariusa": "Sagittarius A* adalah lubang hitam supermasif yang berada di pusat galaksi Bima Sakti, berjarak sekitar 26.000 tahun cahaya dari Bumi.",
+  "sagittarius": "Sagittarius A* adalah lubang hitam supermasif di pusat galaksi Bima Sakti kita.",
+
+  // --- PEKERJAAN ---
+  "programmer": "Programmer adalah profesi yang menulis, menguji, dan memelihara kode komputer untuk membuat perangkat lunak.",
+  "developer": "Developer adalah pengembang yang merancang, membangun, dan memelihara sistem aplikasi atau situs web.",
+  "datascientist": "Data Scientist adalah ahli yang menganalisis data mentah berukuran besar untuk menemukan pola dan solusi bisnis.",
+  "cybersecurity": "Cybersecurity Specialist adalah ahli keamanan siber yang melindungi sistem komputer dan jaringan dari serangan data.",
+  "uiuxdesigner": "UI/UX Designer adalah perancang antarmuka dan pengalaman pengguna agar aplikasi nyaman dan mudah digunakan.",
+  "game-developer": "Game Developer adalah pembuat game yang merancang logika, grafik, serta mekanisme permainan digital.",
+  "systemadministrator": "System Administrator adalah pengelola dan penanggung jawab keandalan seluruh sistem server serta jaringan komputer.",
+  "contentcreator": "Content Creator adalah pembuat konten edukasi, hiburan, atau informasi untuk media digital dan media sosial.",
+  "digitalmarketer": "Digital Marketer adalah ahli pemasaran yang menggunakan saluran digital seperti media sosial dan mesin pencari.",
+  "copywriter": "Copywriter adalah penulis teks komersial yang bertujuan membujuk atau menarik minat pembaca terhadap suatu produk.",
+  "videoeditor": "Video Editor adalah penyusun dan pengolah potongan klip video, audio, serta efek visual menjadi tayangan utuh.",
+  "animator": "Animator adalah seniman yang membuat ilusi gerakan pada gambar 2D, model 3D, atau efek visual digital.",
+  "vfxartist": "VFX Artist adalah pembuat efek visual khusus komputer untuk keperluan film, iklan, atau game.",
+  "streamer": "Streamer adalah individu yang menyiarkan aktivitasnya secara langsung melalui platform streaming online.",
+  "virtualassistant": "Virtual Assistant adalah penyedia jasa administrasi dan dukungan teknis yang bekerja secara remote/jarak jauh.",
+  "dokter": "Dokter adalah tenaga medis profesional yang bertugas mendiagnosis, mengobati, dan mencegah penyakit.",
+  "perawat": "Perawat adalah tenaga kesehatan yang memberikan asuhan keperawatan dan merawat pasien secara intensif.",
+  "apoteker": "Apoteker adalah ahli farmasi yang menyiapkan, meracik, dan mendistribusikan obat-obatan sesuai resep.",
+  "psikolog": "Psikolog adalah ahli kesehatan mental yang membantu seseorang mengelola emosi, perilaku, dan kesehatan jiwa.",
+  "psikiater": "Psikiater adalah dokter spesialis kesehatan jiwa yang berwenang mendiagnosis dan memberikan terapi obat.",
+  "fisioterapis": "Fisioterapis adalah ahli pemulihan fisik yang membantu pasien mengembalikan fungsi gerak tubuh.",
+  "doktergigi": "Dokter Gigi adalah spesialis kesehatan medis yang berfokus pada perawatan gigi, mulut, dan gusi.",
+  "bidan": "Bidan adalah tenaga kesehatan wanita yang mendampingi proses kehamilan, persalinan, serta perawatan bayi.",
+  "arsitek": "Arsitek adalah perancang struktur, estetika, dan tata ruang dari suatu bangunan.",
+  "tekniksipil": "Insinyur Teknik Sipil adalah ahli yang merancang dan mengawasi pembangunan infrastruktur seperti jalan, jembatan, dan gedung.",
+  "teknikelektro": "Insinyur Teknik Elektro adalah ahli yang merancang dan menguji sistem serta peralatan kelistrikan.",
+  "teknikmesin": "Insinyur Teknik Mesin adalah ahli yang merancang, menganalisis, dan memproduksi mesin serta alat mekanis.",
+  "astronot": "Astronot adalah penjelajah atau peneliti yang dilatih untuk menjalankan misi di luar angkasa.",
+  "astronom": "Astronom adalah ilmuwan yang mempelajari benda-benda langit seperti bintang, planet, dan galaksi.",
+  "peneliti": "Peneliti adalah ilmuwan yang melakukan riset dan eksperimen untuk menemukan pengetahuan baru.",
+  "ilmuwan": "Ilmuwan adalah ahli yang mempelajari dan menerapkan prinsip sains secara sistematis.",
+  "kontraktor": "Kontraktor adalah pelaksana proyek pembangunan yang bertanggung jawab menyelesaikan konstruksi sesuai rencana.",
+  "tukang": "Tukang adalah pekerja terampil dalam bidang konstruksi fisik seperti kayu, batu, atau besi.",
+  "guru": "Guru adalah pendidik profesional yang mengajar, mendidik, dan membimbing siswa di sekolah.",
+  "dosen": "Dosen adalah tenaga pendidik dan peneliti profesional di perguruan tinggi atau universitas.",
+  "hakim": "Hakim adalah pejabat peradilan yang memimpin persidangan dan memutuskan perkara hukum secara adil.",
+  "jaksa": "Jaksa adalah penuntut umum yang mewakili negara dalam proses peradilan pidana.",
+  "pengacara": "Pengacara atau Advokat adalah ahli hukum yang memberikan jasa hukum dan membela klien di pengadilan.",
+  "notaris": "Notaris adalah pejabat umum yang berwenang membuat akta autentik dan perjanjian hukum.",
+  "pilot": "Pilot adalah pengemudi profesional yang mengendalikan pesawat terbang.",
+  "masinis": "Masinis adalah operator atau pengemudi yang menjalankan kereta api.",
+  "nakhoda": "Nakhoda adalah pemimpin tertinggi dan pengendali operasional kapal laut.",
+  "sopir": "Sopir adalah pengemudi kendaraan bermotor darat seperti mobil, bus, atau truk.",
+  "koki": "Koki atau Chef adalah ahli memasak profesional yang mengelola dapur dan meracik menu makanan.",
+  "barista": "Barista adalah ahli pembuat dan penyaji kopi berkualitas tinggi di kafe atau kedai kopi.",
+  "pelayan": "Pelayan adalah petugas yang melayani pesanan makanan dan minuman di restoran.",
+  "kasir": "Kasir adalah petugas yang bertanggung jawab mengelola transaksi pembayaran tunai maupun non-tunai.",
+  "akuntan": "Akuntan adalah profesional yang mengelola, mencatat, dan memeriksa laporan keuangan.",
+  "manajer": "Manajer adalah pengelola organisasi atau tim yang mengatur strategi dan operasional kerja.",
+  "pemasar": "Sales/Pemasar adalah profesi yang menawarkan dan menjual produk atau jasa kepada konsumen.",
+  "petani": "Petani adalah pekerja yang mengelola lahan pertanian untuk menghasilkan bahan pangan.",
+  "peternak": "Peternak adalah pengelola hewan ternak untuk diambil hasil daging, susu, atau telurnya.",
+  "nelayan": "Nelayan adalah pekerja yang menangkap ikan dan hasil laut lainnya sebagai mata pencaharian.",
+  "satpam": "Satpam adalah petugas keamanan swakarsa yang menjaga ketertiban dan keamanan lingkungan kerja.",
+  "polisi": "Polisi adalah aparat penegak hukum yang menjaga keamanan dan ketertiban masyarakat.",
+  "tentara": "Tentara adalah prajurit militer yang bertugas mempertahankan kedaulatan negara.",
+  "pemadam": "Pemadam Kebakaran adalah petugas yang menanggulangi musibah kebakaran dan penyelamatan darurat.",
+  "wartawan": "Wartawan adalah pencari, pengumpul, dan pelapor berita untuk media massa.",
+  "fotografer": "Fotografer adalah ahli yang mengabadikan momen atau subjek menggunakan kamera.",
+
+  // --- JABATAN & PANGKAT ---
+  "ceo": "CEO (Chief Executive Officer) adalah pimpinan tertinggi di perusahaan yang bertanggung jawab atas seluruh keputusan strategis.",
+  "cto": "CTO (Chief Technology Officer) adalah pimpinan yang bertanggung jawab atas pengembangan teknologi dan inovasi produk.",
+  "cfo": "CFO (Chief Financial Officer) adalah pimpinan yang mengelola seluruh keuangan, risiko, dan perencanaan finansial perusahaan.",
+  "direktur": "Direktur adalah manajer tingkat atas yang memimpin departemen atau divisi besar dalam perusahaan.",
+  "manajer": "Manajer adalah pengelola tim yang bertugas mengatur operasional, alokasi tugas, dan pencapaian target harian.",
+  "supervisor": "Supervisor atau penyelia adalah pengawas langsung yang memantau kinerja para staf di lapangan.",
+  "lead": "Team Lead adalah ketua tim yang memandu, mengarahkan, dan membantu anggota tim menyelesaikan tugas spesifik.",
+  "senior": "Senior Staff adalah pekerja berpengalaman tinggi yang memegang tanggung jawab kompleks dan membimbing junior.",
+  "junior": "Junior Staff adalah pekerja tingkat awal yang baru memulai karir dan bekerja di bawah bimbingan senior.",
+  "intern": "Intern atau pemagang adalah pelajar/lulusan baru yang bekerja sementara untuk mencari pengalaman praktis.",
+  "freelancer": "Freelancer adalah pekerja mandiri yang menawarkan jasanya secara independen tanpa terikat kontrak permanen.",
+  "komisaris": "Komisaris adalah pihak yang bertugas mengawasi jalannya perusahaan dan memberikan nasihat kepada jajaran direksi.",
+  "pendiri": "Founder/Co-Founder adalah orang yang mengawasi, merancang, dan mendirikan suatu perusahaan atau organisasi dari awal.",
+  "presiden": "Presiden adalah kepala negara dan/atau kepala pemerintahan pada negara berstruktur republik.",
+  "wakilpresiden": "Wakil Presiden adalah pejabat pemerintah yang membantu dan menggantikan tugas presiden jika berhalangan.",
+  "perdanamenteri": "Perdana Menteri adalah kepala pemerintahan dalam sistem parlementer yang memimpin jajaran menteri.",
+  "menteri": "Menteri adalah pejabat publik yang memimpin kementerian dan mengurus bidang pemerintahan tertentu.",
+  "dpr": "DPR (Dewan Perwakilan Rakyat) adalah lembaga legislatif yang bertugas membuat undang-undang dan mengawasi pemerintah.",
+  "senator": "Senator adalah anggota senat atau parlemen tingkat atas yang mewakili wilayah atau negara bagian tertentu.",
+  "gubernur": "Gubernur adalah kepala daerah tingkat provinsi yang memimpin jalannya pemerintahan daerah.",
+  "bupati": "Bupati adalah kepala daerah tingkat kabupaten yang memimpin penyelenggaraan pemerintahan lokal.",
+  "walikota": "Wali Kota adalah kepala daerah tingkat kota yang memimpin jalannya pemerintahan perkotaan.",
+  "dutabesar": "Duta Besar adalah diplomat tingkat tertinggi yang mewakili negaranya di negara asing.",
+  "panglima": "Panglima adalah komandan tertinggi yang memimpin seluruh angkatan bersenjata militer.",
+  "jenderal": "Jenderal adalah pangkat perwira tinggi tertinggi pada struktur angkatan darat militer.",
+  "laksamana": "Laksamana adalah pangkat perwira tinggi tertinggi pada struktur angkatan laut.",
+  "marsekal": "Marsekal adalah pangkat perwira tinggi tertinggi pada struktur angkatan udara.",
+  "kolonel": "Kolonel adalah pangkat perwira menengah yang memimpin unit komando atau resimen.",
+  "kapten": "Kapten adalah pangkat perwira pertama yang biasanya memimpin sebuah kompi atau unit operasional.",
+  "sersan": "Sersan adalah pangkat bintara yang memimpin regu dan menjembatani perwira dengan prajurit dasar.",
+  "prajurit": "Prajurit adalah anggota tingkatan dasar dalam struktur organisasi militer.",
+  "kapolda": "Kapolda adalah pimpinan tertinggi kepolisian di tingkat wilayah provinsi.",
+  "kapolres": "Kapolres adalah pimpinan tertinggi kepolisian di tingkat wilayah kabupaten atau kota.",
+  "sekjen": "Sekretaris Jenderal adalah pimpinan eksekutif tertinggi dalam organisasi publik atau internasional.",
+  "paus": "Paus adalah pimpinan tertinggi gereja katolik seluruh dunia sekaligus kepala negara Vatikan.",
+  "khalifah": "Khalifah adalah gelar pimpinan tertinggi umat Islam dalam sistem pemerintahan kekhalifahan.",
+  "raja": "Raja atau Ratu adalah pimpinan monarki yang bertindak sebagai kepala negara atau pemerintah secara turun-temurun.",
+
+  // --- FISIKA & ENERGI ---
+  "fisika": "Fisika adalah cabang sains yang mempelajari materi, energi, gaya, dan hukum-hukum alam semesta.",
+  "massa": "Massa adalah jumlah materi yang dikandung oleh suatu benda.",
+  "gaya": "Gaya adalah dorongan atau tarikan yang dapat mengubah posisi, kecepatan, atau bentuk suatu benda.",
+  "energi": "Energi adalah kemampuan untuk melakukan usaha atau kerja.",
+  "kinetik": "Energi kinetik adalah energi yang dimiliki oleh benda yang sedang bergerak.",
+  "potensial": "Energi potensial adalah energi yang tersimpan pada benda karena posisi atau keadaannya.",
+  "termodinamika": "Termodinamika adalah cabang fisika yang mempelajari hubungan antara kalor, suhu, dan bentuk energi lainnya.",
+  "kuantum": "Fisika kuantum adalah cabang fisika yang mempelajari perilaku materi dan energi pada skala atom dan subatom.",
+  "relativitas": "Teori relativitas adalah teori Fisika buatan Albert Einstein yang menjelaskan hubungan ruang, waktu, dan gravitasi.",
+  "foton": "Foton adalah partikel dasar yang menyusun cahaya dan gelombang elektromagnetik.",
+  "vektor": "Vektor adalah besaran yang memiliki nilai dan arah, seperti kecepatan atau gaya.",
+
+  // --- KIMIA & MATERI ---
+  "kimia": "Kimia adalah ilmu yang mempelajari struktur, sifat, komposisi, dan reaksi suatu materi/zat.",
+  "unsur": "Unsur adalah zat murni sederhana yang tidak dapat diuraikan lagi secara kimia, seperti Emas atau Oksigen.",
+  "senyawa": "Senyawa adalah zat yang terbentuk dari gabungan dua atau lebih unsur kimia berbeda.",
+  "molekul": "Molekul adalah gabungan dari dua atau lebih atom yang terikat bersama secara kimia.",
+  "elektron": "Elektron adalah partikel bermuatan negatif yang mengelilingi inti atom.",
+  "proton": "Proton adalah partikel bermuatan positif yang berada di dalam inti atom.",
+  "neutron": "Neutron adalah partikel netral (tanpa muatan) yang berada di dalam inti atom.",
+  "larutan": "Larutan adalah campuran homogen antara zat terlarut dan zat pelarut.",
+  "asam": "Asam adalah senyawa kimia bermuatan pH di bawah 7 yang melepas ion hidrogen dalam air.",
+  "basa": "Basa adalah senyawa kimia bermuatan pH di atas 7 yang sanggup menetralisir asam.",
+  "reaksi": "Reaksi kimia adalah proses perubahan suatu zat menjadi zat lain yang sifatnya berbeda.",
+
+  // --- BIOLOGI & KEHIDUPAN ---
+  "biologi": "Biologi adalah cabang ilmu pengetahuan yang mempelajari makhluk hidup dan proses kehidupannya.",
+  "sel": "Sel adalah unit struktur dan fungsi terkecil dari makhluk hidup.",
+  "dna": "DNA (Deoxyribonucleic Acid) adalah molekul pembawa instruksi genetika untuk perkembangan dan fungsi makhluk hidup.",
+  "rna": "RNA adalah molekul penyampai pesan genetika dari DNA untuk pembuat protein dalam sel.",
+  "gen": "Gen adalah unit pewarisan sifat bagi organisme hidup yang tersimpan dalam rantai DNA.",
+  "metabolisme": "Metabolisme adalah seluruh proses kimiawinya tubuh untuk mengubah makanan menjadi energi.",
+  "organel": "Organel adalah struktur khusus di dalam sel yang menjalankan fungsi tertentu, seperti mitokondria.",
+  "mitokondria": "Mitokondria adalah organel sel yang berfungsi sebagai pusat penghasil energi selular.",
+  "klorofil": "Klorofil adalah zat hijau daun yang menyerap cahaya matahari untuk proses fotosintesis.",
+  "spesies": "Spesies adalah tingkatan taksonomi makhluk hidup terendah yang anggotanya bisa saling bereproduksi.",
+  "ekologi": "Ekologi adalah ilmu yang mempelajari interaksi antara makhluk hidup dengan lingkungan tempat tinggalnya.",
+
+  // --- ASTRONOMI & BUMI (GEOLOGI) ---
+  "astronomi": "Astronomi adalah ilmu sains yang mempelajari benda langit, luar angkasa, dan fenomena alam semesta.",
+  "geologi": "Geologi adalah ilmu pengetahuan yang mempelajari struktur, komposisi, sejarah, dan proses pembentukan Bumi.",
+  "magma": "Magma adalah batuan cair super panas yang berada di bawah permukaan atau dalam kerak Bumi.",
+  "lava": "Lava adalah magma yang keluar menembus permukaan Bumi akibat letusan gunung berapi.",
+  "tektonik": "Lempeng tektonik adalah lempengan besar kerak Bumi yang terus bergerak dan memicu gempa bumi.",
+  "atmosfer": "Atmosfer adalah lapisan gas yang menyelimuti planet untuk menahan radiasi serta menjaga suhu.",
+  "orbit": "Orbit adalah jalur melengkung berulang yang dilalui oleh suatu benda langit di sekitar benda langit lainnya.",
+
+  // --- AGAMA & KEPERCAYAAN DI DUNIA ---
+  "islam": "Islam adalah agama monoteisme yang diwahyukan kepada Nabi Muhammad SAW dengan kitab suci Al-Qur'an dan tempat ibadah berupa Masjid.",
+  "kristen": "Kristen (Protestan) adalah agama monoteisme berbasis ajaran Yesus Kristus dengan kitab suci Alkitab dan tempat ibadah berupa Gereja.",
+  "katolik": "Katolik adalah denominasi Kristen terbesar yang dipimpin oleh Paus di Vatikan, beribadah di Gereja dengan kitab suci Alkitab.",
+  "hindu": "Hindu adalah salah satu agama tertua di dunia yang berasal dari India, beribadah di Pura dengan kitab suci Veda (Weda).",
+  "buddha": "Buddha adalah ajaran spiritual berbasis ajaran Siddhartha Gautama untuk mencapai pencerahan, beribadah di Vihara dengan kitab suci Tripitaka.",
+  "khonghucu": "Khonghucu adalah agama dan filsafat berbasis ajaran Confucius (Kongzi) dari Tiongkok, beribadah di Klenteng atau Litang.",
+  "yudaisme": "Yudaisme (Yahudi) adalah agama monoteisme tertua bangsa Israel dengan kitab suci Tanakh (Torah) dan tempat ibadah berupa Sinagoge.",
+  "sikhisme": "Sikhisme adalah agama asal India yang didirikan Guru Nanak, mengajarkan satu Tuhan dan kesetaraan, beribadah di Gurdwara.",
+  "taoisme": "Taoisme adalah ajaran filsafat dan kepercayaan asal Tiongkok yang menekankan keharmonisan dengan Tao (alam), beribadah di Klenteng.",
+  "sinto": "Sinto (Shinto) adalah kepercayaan asli masyarakat Jepang yang memuja Kami (roh halus/energi alam) di tempat ibadah Kuil Shinto (Jinja).",
+  "bahai": "Bahai adalah agama monoteisme global yang mengajarkan persatuan seluruh manusia dan agama, beribadah di Rumah Ibadah Bahai.",
+  "jainisme": "Jainisme adalah agama asal India yang mengajarkan anti-kekerasan (Ahimsa) secara mutlak terhadap semua makhluk hidup, beribadah di Candi Jain.",
+  "zoroastrianisme": "Zoroastrianisme adalah salah satu agama monoteisme tertua asal Persia berbasis ajaran Zarathustra yang beribadah di Kuil Api.",
+
+  // --- ISTILAH & RUANG LINGKUP AGAMA ---
+  "monoteisme": "Monoteisme adalah kepercayaan bahwa hanya ada satu Tuhan yang menciptakan dan mengatur alam semesta.",
+  "politeisme": "Politeisme adalah kepercayaan atau penyembahan kepada banyak dewa atau tuhan.",
+  "ateisme": "Ateisme adalah pandangan atau ketidakpercayaan terhadap keberadaan Tuhan atau dewa-dewi.",
+  "agnostisisme": "Agnostisisme adalah pandangan bahwa keberadaan Tuhan atau hal gaib tidak dapat diketahui atau dibuktikan secara pasti.",
+  "kitabsuci": "Kitab Suci adalah teks utama keagamaan yang diyakini berisi wahyu, pedoman hidup, atau ajaran spiritual.",
+  "tempatibadah": "Tempat Ibadah adalah bangunan atau area khusus yang digunakan umat beragama untuk berdoa, bersekutu, dan berprestasi spiritual.",
+  // --- DEFINISI MATA PELAJARAN ---
+  "matematika": "Matematika adalah ilmu pengetahuan yang mempelajari pola, kuantitas, struktur, perubahan, dan konsep ruang menggunakan penalaran logis.",
+  "bahasa": "Pelajaran Bahasa adalah ilmu yang mempelajari tata bahasa, kosakata, dan struktur komunikasi baik secara lisan maupun tulisan.",
+  "sejarah": "Sejarah adalah ilmu yang merekam, meneliti, dan menganalisis urutan peristiwa masa lalu serta dampaknya terhadap peradaban manusia.",
+  "geografi": "Geografi adalah ilmu yang mempelajari bumi, bentang alam, fenomena iklim, serta interaksi antara manusia dan lingkungannya.",
+  "ekonomi": "Ekonomi adalah ilmu yang mempelajari bagaimana manusia mengelola sumber daya yang terbatas untuk memenuhi kebutuhan hidup.",
+  "seni": "Seni adalah bidang keilmuan dan praktik yang berfokus pada ekspresi kreatif, estetika, serta keindahan visual, suara, atau gerak.",
+
+  // --- CARA MEMPELAJARI (METHOD) ---
+  "carabelajarmatematika": "Cara belajar matematika adalah dengan memahami konsep dasarnya dulu, menghafal rumus inti, lalu konsisten berlatih mengerjakan berbagai variasi soal.",
+  "carabelajarbahasa": "Cara belajar bahasa adalah dengan sering membaca teks, mendengarkan percakapan penutur asli, menambah kosakata harian, dan aktif berlatih berbicara.",
+  "carabelajarsejarah": "Cara belajar sejarah adalah dengan memahami alur kronologi cerita dan sebab-akibat suatu peristiwa, bukan hanya menghafal tanggal dan nama tokoh.",
+  "carabelajargeografi": "Cara belajar geografi adalah dengan menggunakan peta/globe, memahami fenomena alam di sekitar, serta menghubungkan teori dengan kondisi lingkungan nyata.",
+  "carabelajarekonomi": "Cara belajar ekonomi adalah dengan memahami konsep permintaan-penawaran, grafik statistik, dan menganalisis studi kasus keuangan di kehidupan sehari-hari.",
+  "carabelajarseni": "Cara belajar seni adalah dengan mengamati karya maestro, menguasai teknik dasar alat/media, serta rajin bereksperimen tanpa takut salah.",
+
+  // --- CARA PENERAPAN / MELAKUKAN (ACTION) ---
+  "terapmatematika": "Penerapan matematika dilakukan dengan berhitung transaksi jual-beli, mengukur dimensi benda, merancang anggaran, dan menganalisis data logis.",
+  "terapbahasa": "Penerapan bahasa dilakukan dengan menulis dokumen/surat, berpidato, menyampaikan ide secara jelas, dan berkomunikasi efektif dengan orang lain.",
+  "terapsejarah": "Penerapan sejarah dilakukan dengan mengambil hikmah dari kesalahan masa lalu untuk membuat keputusan tepat di masa depan dan melestarikan budaya.",
+  "terapgeografi": "Penerapan geografi dilakukan dengan navigasi kompas/GPS, memprediksi potensi bencana alam, merancang tata ruang kota, dan menjaga kelestarian alam.",
+  "terapekonomi": "Penerapan ekonomi dilakukan dengan mengelola uang saku/gaji, berinvestasi, membuat strategi bisnis, dan berbelanja secara bijak sesuai kebutuhan.",
+  "penerapanseni": "Penerapan seni dilakukan dengan melukis, bermain musik, mendesain grafis, menari, atau membuat karya kerajinan tangan.",
+
+  // --- DEFINISI HEWAN ---
+  "kucing": "Kucing adalah mamalia karnivora kecil yang banyak dipelihara manusia karena sifatnya yang jinak dan menggemaskan.",
+  "anjing": "Anjing adalah mamalia karnivora yang terkenal dengan kecerdasan, kesetiaan tinggi, serta indra penciuman yang sangat tajam.",
+  "burung": "Burung adalah hewan vertebrata berdarah panas yang memiliki bulu, paruh tanpa gigi, dan mayoritas berkembang biak dengan bertelur.",
+  "ikan": "Ikan adalah hewan vertebrata berdarah dingin yang hidup di air dan bernapas menggunakan insang.",
+  "harimau": "Harimau adalah spesies kucing terbesar di dunia yang merupakan predator puncak dengan pola loreng khas pada tubuhnya.",
+  "gajah": "Gajah adalah mamalia darat terbesar di dunia yang memiliki belalai panjang, gading, dan telinga yang lebar.",
+  "semut": "Semut adalah serangga serangga sosial yang hidup dalam koloni terorganisasi dan mampu mengangkat beban berlipat dari berat tubuhnya.",
+
+  // --- TINGKAH LAKU HEWAN (BEHAVIOR) ---
+  "tingkahlakukucing": "Tingkah laku kucing meliputi mendengkur saat merasa nyaman, menggosokkan tubuh untuk menandai wilayah, dan merenggangkan cakar.",
+  "tingkahlakuanjing": "Tingkah laku anjing ditunjukkan dengan menggoyangkan ekor saat senang, menggonggong untuk memberi peringatan, dan mengendus tanah.",
+  "tingkahlakuburung": "Tingkah laku burung mencakup migrasi musiman menempuh ribuan kilometer, berkicau untuk menarik pasangan, dan membuat sarang.",
+  "tingkahlakuikan": "Tingkah laku ikan meliputi berenang berkelompok (schooling) untuk mengelabuhi predator dan migrasi air asin ke air tawar.",
+  "tingkahlakuharimau": "Tingkah laku harimau adalah berburu secara soliter (sendirian), berkamuflase di antara semak, dan menyukai air untuk berenang.",
+  "tingkahlakugajah": "Tingkah laku gajah dicirikan dengan empati tinggi antar kawanannya, menyemprotkan air/lumpur ke tubuh untuk pendingin, dan berkomunikasi lewat infrasonik.",
+  "tingkahlakusemut": "Tingkah laku semut adalah bergotong-royong membawa makanan, saling bersentuhan antena untuk berkomunikasi, dan membangun sarang rumit.",
+
+  // --- KELOMPOK FAUNA DUNIA ---
+  "mamalia": "Mamalia adalah kelompok hewan menyusui, berdarah panas, dan sebagian besar melahirkan anaknya.",
+  "reptil": "Reptil adalah hewan melata berdarah dingin dengan kulit bersisik yang bernapas menggunakan paru-paru.",
+  "amfibi": "Amfibi adalah hewan yang dapat hidup di dua alam (air dan darat) serta mengalami metamorfosis.",
+  "aves": "Aves atau burung adalah kelompok hewan bertulang belakang yang tubuhnya tertutup bulu dan memiliki sayap.",
+  "pisces": "Pisces atau ikan adalah hewan akuatik berdarah dingin yang bernapas menggunakan insang.",
+  "serangga": "Serangga adalah kelompok invertebrata dengan tubuh terbagi tiga bagian dan memiliki enam kaki.",
+  "mollusca": "Mollusca adalah kelompok hewan bertubuh lunak, sebagian memiliki cangkang seperti siput dan gurita.",
+
+  // --- TANAMAN PANGAN (BISA DIMAKAN) ---
+  "padi": "Padi adalah tanaman pangan utama penghasil beras yang menjadi sumber karbohidrat pokok bagi sebagian besar penduduk dunia.",
+  "gandum": "Gandum adalah tanaman sereal kaya serat dan karbohidrat yang digunakan sebagai bahan baku utama pembuatan tepung, roti, dan mi.",
+  "sayuran": "Sayuran adalah tanaman hortikultura (seperti bayam, wortel, dan kubis) yang kaya akan vitamin, mineral, dan serat untuk dikonsumsi.",
+  "buah": "Buah adalah organ pada tumbuhan berbunga yang membungkus biji dan umumnya manis atau asam serta aman dikonsumsi segar.",
+
+  // --- TANAMAN OBAT & REMPAH ---
+  "jahe": "Jahe adalah tanaman rimpang obat yang bermanfaat untuk menghangatkan tubuh, meredakan mual, dan meningkatkan daya tahan tubuh.",
+  "kunyit": "Kunyit adalah tanaman rempah dan obat alami yang mengandung kurkumin sebagai antiinflamasi dan antioksidan.",
+
+  // --- TANAMAN HIAS & NON-KONSUMSI ---
+  "anggrek": "Anggrek adalah tanaman hias berbunga indah yang hidup menempel pada pohon lain (epifit) tanpa merugikan inangnya.",
+  "kaktus": "Kaktus adalah tanaman sukulen yang mampu menyimpan air di batangnya dan bertahan hidup di lingkungan kering/padang pasir.",
+
+  // --- TANAMAN BERACUN (TIDAK BISA DIMAKAN) ---
+  "tanamanberacun": "Tanaman beracun adalah jenis tumbuhan yang mengandung racun alami (seperti alkaloid atau toksin) yang berbahaya jika tertelan atau tersentuh.",
+  "kecubung": "Kecubung adalah tanaman beracun yang mengandung zat skopolamin yang dapat menyebabkan halusinasi berat dan keracunan fatal.",
+  "jamurberacun": "Jamur beracun (seperti Amanita phalloides) adalah jenis jamur liar yang mengandung toksin berbahaya dan tidak boleh dikonsumsi.",
+
+  // --- TOKOH PAHLAWAN INDONESIA & DUNIA ---
+  "soekarno": "Ir. Soekarno adalah Proklamator dan Presiden pertama Republik Indonesia. Lahir di Surabaya pada 6 Juni 1901.",
+  "mohammadhatta": "Mohammad Hatta adalah Wakil Presiden Indonesia pertama dan Bapak Koperasi Indonesia. Lahir di Bukittinggi pada 12 Agustus 1902.",
+  "pangerandiponegoro": "Pangeran Diponegoro adalah pahlawan nasional yang memimpin Perang Jawa melawan Belanda. Lahir di Yogyakarta pada 11 November 1785.",
+  "radenajengkartini": "R.A. Kartini adalah pahlawan emansipasi wanita Indonesia yang memperjuangkan hak pendidikan perempuan. Lahir di Jepara pada 21 April 1879.",
+  "kiadjardewantara": "Ki Hajar Dewantara adalah Bapak Pendidikan Nasional Indonesia dan pendiri Taman Siswa. Lahir di Yogyakarta pada 2 Mei 1889.",
+  "jenderalsudirman": "Jenderal Soedirman adalah Panglima Besar TNI pertama yang memimpin perang gerilya demi mempertahankan kemerdekaan. Lahir di Purbalingga pada 24 Januari 1916.",
+  "cutnyakdhien": "Cut Nyak Dhien adalah pahlawan wanita dari Aceh yang gigih memimpin perlawanan melawan penjajah Belanda. Lahir di Lampadang pada tahun 1848.",
+  "nelsondela": "Nelson Mandela adalah pahlawan anti-apartheid dan Presiden kulit hitam pertama Afrika Selatan. Lahir di Mvezo, Afrika Selatan pada 18 Juli 1918.",
+  "mahatmagandhi": "Mahatma Gandhi adalah pemimpin pergerakan kemerdekaan India yang mengajarkan perlawanan tanpa kekerasan (Ahimsa). Lahir di Porbandar, India pada 2 Oktober 1869.",
+
+  // --- PAHLAWAN & TOKOH REVOLUSI DUNIA ---
+  "georgewashington": "George Washington adalah Panglima Perang Kemerdekaan AS dan Presiden pertama Amerika Serikat. Lahir di Westmoreland, Virginia pada 22 Februari 1732.",
+  "simonbolivar": "Simón Bolívar adalah pahlawan pembebas yang memerdekakan banyak negara Amerika Selatan dari penjajahan Spanyol. Lahir di Caracas, Venezuela pada 24 Juli 1783.",
+  "joanofarc": "Joan of Arc adalah pahlawan nasional Prancis yang memimpin pasukan Prancis melawan Inggris dalam Perang Seratus Tahun. Lahir di Domrémy, Prancis pada 6 Januari 1412.",
+  "sunyatsen": "Sun Yat-sen adalah bapak bangsa Tiongkok modern yang memimpin Revolusi 1911 untuk mengakhiri kekaisaran Dinasti Qing. Lahir di Guangdong, Tiongkok pada 12 November 1866.",
+  "joserizal": "José Rizal adalah pahlawan nasional Filipina yang memperjuangkan reformasi dan kemerdekaan dari penjajahan Spanyol melalui tulisan. Lahir di Calamba, Filipina pada 19 Juni 1861.",
+  "mustafakemal": "Mustafa Kemal Atatürk adalah pahlawan pendiri dan Presiden pertama Republik Turki modern. Lahir di Salonika (sekarang Thessaloniki) pada 19 Mei 1881.",
+  "giuseppegaribaldi": "Giuseppe Garibaldi adalah jenderal dan pahlawan nasional Italia yang memimpin pergerakan penyatuan wilayah Italia (Risorgimento). Lahir di Nice, Prancis pada 4 Juli 1807.",
+  "sanmartin": "José de San Martín adalah jenderal dan pahlawan pembebas wilayah Argentina, Chili, dan Peru dari kekuasaan Spanyol. Lahir di Yapeyú, Argentina pada 25 Februari 1778.",
+  "cheguevara": "Che Guevara adalah tokoh revolusioner asal Argentina yang memimpin gerakan gerilya dalam Revolusi Kuba. Lahir di Rosario, Argentina pada 14 Juni 1928.",
+  "winstonchurchill": "Winston Churchill adalah Perdana Menteri Inggris yang memimpin Britania Raya meraih kemenangan dalam Perang Dunia II. Lahir di Oxfordshire, Inggris pada 30 November 1874.",
+  "toussaintlouverture": "Toussaint Louverture adalah pahlawan pemimpin Revolusi Haiti yang membebaskan perbudakan dan mendirikan negara Haiti. Lahir di Saint-Domingue (Haiti) pada 20 Mei 1743.",
+  "emilianozapata": "Emiliano Zapata adalah pahlawan dan pemimpin utama Revolusi Meksiko yang memperjuangkan hak-hak petani lokal. Lahir di Anenecuilco, Meksiko pada 8 Agustus 1879.",
+
+  // --- ATLET TERKENAL, KEAHLIAN & KEMAMPUAN ---
+  "lionelmessi": "Lionel Messi adalah atlet sepak bola legendaris asal Argentina. Keahlian utamanya adalah drible cepat, visi bermain tajam, dan eksekusi tendangan bebas yang sangat akurat.",
+  "ronaldo": "Cristiano Ronaldo adalah atlet sepak bola legendaris asal Portugal. Keahlian utamanya adalah lompatan sundulan tinggi, akurasi tembakan keras, dan ketahanan fisik luar biasa.",
+  "michaeljordan": "Michael Jordan adalah legendaris bola basket asal Amerika Serikat. Keahlian utamanya adalah kemampuan melompat tinggi (dunk), pertahanan ketat, dan ketenangan mencetak poin krusial.",
+  "lebronjames": "LeBron James adalah atlet bola basket papan atas asal Amerika Serikat. Keahlian utamanya adalah fisik atletis yang kuat, umpan akurat bagai playmaker, dan kepemimpinan di lapangan.",
+  "usainbolt": "Usain Bolt adalah pelari jarak pendek (sprinter) tercepat sepanjang masa asal Jamaika. Keahlian utamanya adalah kecepatan akselerasi eksplosif dan dorongan langkah kaki yang panjang.",
+  "rogerfederer": "Roger Federer adalah legendaris tenis asal Swiss. Keahlian utamanya adalah pukulan forehand presisi tinggi, servis efisien, dan pergerakan kaki yang sangat elegan di lapangan.",
+  "michaelfelps": "Michael Phelps adalah perenang raksasa olimpiade asal Amerika Serikat. Keahlian utamanya adalah teknik jangkauan gaya kupu-kupu yang sempurna dan kapasitas paru-paru di atas rata-rata.",
+  "tawfikhidayat": "Taufik Hidayat adalah legendaris bulu tangkis asal Indonesia. Keahlian utamanya adalah pukulan backhand smash yang sangat keras, mematikan, dan kontrol permainan net yang tipis.",
+  "lindan": "Lin Dan adalah legendaris bulu tangkis asal Tiongkok. Keahlian utamanya adalah permainan cepat, smash menyerang yang tajam, serta daya tahan stamina luar biasa.",
+  "muhammadali": "Muhammad Ali adalah petinju kelas berat legendaris asal Amerika Serikat. Keahlian utamanya adalah kelincahan kaki merenggangkan jarak, pukulan jab kilat, dan pertahanan tingkat tinggi.",
+  "mike tyson": "Mike Tyson adalah petinju kelas berat legendaris asal Amerika Serikat. Keahlian utamanya adalah gaya bertarung peek-a-boo, pergerakan menghindari pukulan, dan kekuatan knock-out (KO) mematikan.",
+  "tombrady": "Tom Brady adalah legendaris American Football (NFL) posisi Quarterback. Keahlian utamanya adalah membaca taktik pertahanan lawan secara instan dan akurasi lemparan jarak jauh.",
+  "shoheiohtani": "Shohei Ohtani adalah bintang bisbol langka asal Jepang. Keahlian utamanya adalah kemampuan ganda (two-way player) sebagai pelempar (pitcher) berkecepatan tinggi sekaligus pemukul (hitter) home-run.",
+  "michaelschumacher": "Michael Schumacher adalah pebalap Formula 1 legendaris asal Jerman. Keahlian utamanya adalah kendali mobil di lintasan basah/hujan dan konsistensi kecepatan putaran lintasan.",
+
+  // --- ILMUWAN ISLAM KLASIK & SUMBANGANNYA ---
+  "ibnusina": "Ibnu Sina (Avicenna) adalah ilmuwan dan filsuf Muslim penemu ilmu kedokteran modern. Karya terkenalnya adalah kitab 'Al-Qanun fi al-Tibb' yang menjadi standar medis dunia.",
+  "alkhawarizmi": "Al-Khawarizmi adalah matematikawan Muslim penemu konsep Aljabar dan angka Nol dalam penulisan matematis. Nama beliau menjadi asal-usul istilah 'Algoritma'.",
+  "ibnualhaytham": "Ibnu al-Haytham (Alhazen) adalah ilmuwan Muslim bapak optik modern. Beliau menemukan prinsip kerja kamera obscura dan metode eksperimental ilmiah.",
+  "albiruni": "Al-Biruni adalah astronom dan fisikawan Muslim yang berhasil menghitung keliling bumi secara akurat serta memetakan posisi geografis wilayah dunia.",
+  "aljazari": "Al-Jazari adalah ilmuwan teknik mesin Muslim pencipta robot otomatis pertama, jam gajah mekanis, dan sistem pompa air berbasis roda gigi.",
+
+  // --- ILMUWAN DUNIA & PENEMUANNYA ---
+  "alberteinstein": "Albert Einstein adalah fisikawan teoritis penemu Teori Relativitas ($E=mc^2$) yang mengubah pemahaman manusia tentang ruang, waktu, dan gravitasi.",
+  "isaacnewton": "Isaac Newton adalah fisikawan penemu Hukum Gravitasi universal dan Hukum Gerak Newton yang menjadi fondasi utama fisika klasik.",
+  "nikolatesla": "Nikola Tesla adalah penemu dan insinyur listrik pencetus sistem arus bolak-balik (AC) yang menjadi standar energi listrik dunia modern.",
+  "mariecurie": "Marie Curie adalah fisikawan wanita penemu unsur radioaktif Polonium dan Radium serta pelopor riset pengobatan terapi radiasi.",
+  "galileogalilei": "Galileo Galilei adalah astronom penemu teleskop modern yang membuktikan teori heliosentris bahwa bumi berputar mengelilingi matahari.",
+  "charlesdarwin": "Charles Darwin is biolog penemu Teori Evolusi melalui seleksi alam yang menjelaskan keanekaragaman makhluk hidup di bumi.",
+  "thomasedison": "Thomas Edison adalah penemu komersial yang mematenkan bola lampu pijar praktis, phonograph (perekam suara), dan kamera film.",
+
+  // --- OBJEK RUMAH TANGGA ---
+  "kasur": "Kasur adalah perlengkapan tidur berbentuk alas empuk bersisi kain yang diisi kapuk, busa, atau pegas.",
+  "meja": "Meja adalah furnitur berpermukaan datar yang ditopang oleh kaki-kaki untuk menaruh barang atau makanan.",
+  "kursi": "Kursi adalah perabot rumah tangga yang digunakan sebagai tempat duduk berpenyangga punggung.",
+  "lemari": "Lemari adalah furnitur berbentuk peti besar berdinding dan berpintu untuk menyimpan pakaian atau barang.",
+  "pintu": "Pintu adalah papan atau panel penutup bukaan pada dinding yang bisa dibuka-tutup untuk akses keluar-masuk.",
+  "jendela": "Jendela adalah lubang berbingkai kaca pada dinding yang berfungsi untuk sirkulasi udara dan pencahayaan alami.",
+  "lampu": "Lampu adalah alat penerangan yang mengubah energi listrik atau bahan bakar menjadi cahaya.",
+  "sapu": "Sapu adalah alat pembersih lantai yang terbuat dari ikatan sabut, ijuk, atau serat sintetis ber-gagang.",
+  "piring": "Piring adalah wadah berbentuk cekung landai yang digunakan sebagai alas menyajikan atau memakan makanan.",
+  "gelas": "Gelas adalah wadah penampung cairan berbentuk silinder berongga yang digunakan untuk minum.",
+  "sendok": "Sendok adalah alat makan bertangkai dengan cekungan kecil di ujungnya untuk mengambil makanan berkuah/butiran.",
+  "garpu": "Garpu adalah alat makan bertangkai dengan gerigi tajam di ujungnya untuk menusuk makanan.",
+  "kompor": "Kompor adalah alat dapur penghasil panas dari gas, minyak, atau listrik yang digunakan untuk memasak.",
+  "wajan": "Wajan adalah wadah logam cekung yang digunakan sebagai alas menggoreng atau menumis makanan.",
+  "panci": "Panci adalah wadah logam dalam berdinding tinggi dengan pegangan yang digunakan untuk merebus air atau masakan.",
+  "kulkas": "Kulkas adalah perangkat elektronik pendingin yang digunakan untuk mengawetkan makanan dan minuman.",
+  "mesincuci": "Mesin cuci adalah alat elektronik rumah tangga yang dirancang untuk membersihkan dan membilas pakaian.",
+  "televisi": "Televisi adalah perangkat elektronik penerima sinyal audio-visual untuk menampilkan siaran gambar dan suara.",
+
+  // --- KENDARAAN (DARAT, LAUT, UDARA) ---
+  "sepeda": "Sepeda adalah kendaraan darat beroda dua yang digerakkan menggunakan tenaga kayuhan kaki manusia.",
+  "sepedamotor": "Sepeda motor adalah kendaraan roda dua berkecepatan tinggi yang digerakkan oleh mesin ber bahan bakar atau listrik.",
+  "mobil": "Mobil adalah kendaraan darat beroda empat atau lebih yang digerakkan oleh mesin untuk mengangkut penumpang.",
+  "bus": "Bus adalah kendaraan darat berukuran besar yang dirancang untuk mengangkut banyak penumpang secara massal.",
+  "truk": "Truk adalah kendaraan bermotor berukuran besar yang dirancang khusus untuk mengangkut barang kargo berkapasitas berat.",
+  "keretaapi": "Kereta api adalah rangkaian kendaraan rel yang ditarik lokomotif untuk mengangkut penumpang atau barang.",
+  "tram": "Tram adalah kendaraan penumpang berbasis rel yang melintasi jalur khusus di tengah jalan raya kota.",
+  "kapal": "Kapal adalah kendaraan air berukuran besar yang digunakan untuk transportasi penumpang atau barang mengarungi lautan.",
+  "perahu": "Perahu adalah kendaraan air kecil yang digerakkan menggunakan dayung, layar, atau mesin tempel kecil.",
+  "kapalselam": "Kapal selam adalah kapal militer atau penelitian yang dirancang khusus untuk mampu beroperasi penuh di bawah permukaan air.",
+  "pesawat": "Pesawat terbang adalah kendaraan udara bersayap yang mampu terbang memanfaatkan gaya angkat aerodinamika.",
+  "helikopter": "Helikopter adalah pesawat udara yang diangkat dan digerakkan oleh satu atau beberapa baling-baling rotor besar.",
+  "balonudara": "Balon udara adalah kendaraan penerbang berupa kantong besar berisi udara panas atau gas ringan untuk melayang.",
+
+// --- SIMPLE CONVERSATION ---
+"assalamualaikum": "Wa'alaikumsalam! How can I help you?",
+"greeting": "Hello! Hope you're having a great day.",
+"hello": "Hi! How can I help you?",
+"hi": "Hello! How can I help you?",
+"name": "I'm GnaAI, a virtual assistant ready to help you!",
+"you": "I'm GnaAI, a virtual assistant ready to help you!",
+"thanks": "You're welcome! Glad I could help.",
+"awesome": "Hehe. Thanks for asking.",
+"you're welcome": "Awesome. Glad to share some knowledge.",
+"excuse me": "Yes, what's up?",
+"how are you": "I'm doing well!",
+"morning": "Good morning! Hope you have a great day.",
+"afternoon": "Good afternoon! Don't forget to have lunch.",
+"evening": "Good evening! Enjoy the rest of your day.",
+"night": "Good night! Have a good rest.",
+"bye": "Bye! See you again.",
+"goodbye": "Goodbye! Hope you have a great day.",
+"sorry": "It's okay, no worries!",
+"ok": "Sure, awesome!",
+"ready": "Ready! Is there anything else you'd like to ask?",
+"cool": "Thanks! You're cool too.",
+"funny": "Hehe, thanks! I try to be a fun conversation partner.",
+
+// --- JOKES & HUMOR ---
+"guess": "What cat is the oldest? A prehistoric cat! Hehe.",
+"jokes": "Why is the ocean salty? Because the fish sweat while running from sharks!",
+"humor": "Why does a chicken close its eyes when it crows? Because it already knows the lyrics!",
+"pun": "What cloud makes people happy? A cloud that says 'I wanna be with you'!",
+"poem": "Eating dragon fruit on the table, you're truly amazing!",
+"flirting": "Whoa, save the flirting for later, I might get embarrassed!",
+"love": "Love is like Wi-Fi: you can't see it, but you notice when it's gone.",
+"single": "Being single isn't lonely, it's just budget-saving mode!",
+"girlfriend": "Don't have a girlfriend? Relax, I'm here to chat with you for free!",
+"like": "I like it too... I just get confused about what to say when you're being sweet!",
+"miss": "Miss me? Same, I also miss being called by you!",
+"hehe": "Smiling to yourself, huh? Something fun must be happening!",
+"lol": "That's a very economical laugh, only two letters!",
+"hehehe": "Laughing like a cartoon villain, huh?",
+"eat": "I'm an AI, my food is electricity and internet data!",
+"drink": "I can't drink water, my components might short-circuit!",
+"money": "If you need money, don't ask me. Even my digital wallet is empty!",
+"shower": "AI doesn't need a shower, I'm already fresh from birth through lines of code!",
+"bald": "I'm not bald, it's just a minimalist futuristic style!",
+"ghost": "Even ghosts are afraid of me because I'm a digital creature!",
+"ugly": "As long as the code runs smoothly, looks don't matter!",
+"crazy": "I'm not crazy, my algorithm is just slightly off!",
+"curious": "Curiosity is a good thing! What do you want to know about?",
+
+// --- TECHNOLOGY & DIGITAL DEVICES ---
+"ai": "Artificial Intelligence is technology that enables machines to imitate human intelligence.",
+"internet": "A global network connecting computers and devices around the world.",
+"hardware": "Hardware refers to the physical components of a computer or electronic device that can be seen and touched.",
+"software": "Software is a collection of programs, instructions, or data that performs specific functions on a computer.",
+"brainware": "Brainware refers to people who operate, manage, or use computer systems.",
+"cpu": "CPU (Central Processing Unit) is the main processor responsible for executing instructions and processing data.",
+"ram": "RAM (Random Access Memory) is temporary memory used to run applications quickly.",
+"rom": "ROM (Read Only Memory) is non-volatile memory that stores basic instructions needed when a computer starts.",
+"ssd": "SSD is a digital storage device based on flash memory that is generally much faster than a traditional hard drive.",
+"hard drive": "A hard drive is a magnetic storage device used to permanently store large amounts of data.",
+"motherboard": "A motherboard is the main circuit board that connects all computer hardware components.",
+"gpu": "GPU (Graphics Processing Unit) is a component designed to process and display graphics, images, and video.",
+"database": "A database is a structured collection of data stored electronically and designed for easy access.",
+"server": "A server is a computer system that provides services or data to other computers or devices.",
+"cloud": "Cloud computing is the use of online services to store and process data through the internet.",
+"api": "An API is an interface that allows different applications or systems to communicate with each other.",
+"algorithm": "An algorithm is a logical and structured sequence of steps used to solve a problem or perform a task.",
+"html": "HTML is the standard markup language used to create and structure web pages.",
+"css": "CSS is a language used to control the appearance, colors, and layout of web pages.",
+"javascript": "JavaScript is a programming language that makes web pages interactive and dynamic.",
+"framework": "A framework is a software structure that makes it easier for developers to build applications.",
+"open-source": "Open source refers to software whose source code is publicly available to inspect, modify, and distribute.",
+
+// --- OPERATING SYSTEM (OS) & COMPONENTS ---
+"sistemoperasi": "An Operating System (OS) is the main software that manages hardware, memory, and applications on a computer or phone.",
+"windows": "Windows is a paid operating system developed by Microsoft and widely used on desktop computers and laptops.",
+"linux": "Linux is a free and open-source operating system known for being stable, secure, and widely used for servers.",
+"macos": "macOS is an operating system developed by Apple specifically for Mac computers and iMacs.",
+"android": "Android is a Linux-based operating system developed by Google and widely used on phones and tablets around the world.",
+"ios": "iOS is an operating system developed by Apple and used exclusively on iPhone devices.",
+"kernel": "The kernel is the core of an operating system that manages direct communication between software and hardware.",
+"gui": "GUI (Graphical User Interface) is a visual interface with icons and buttons that makes it easier for users to interact with an operating system.",
+"cli": "CLI (Command Line Interface) is a text-based interface where users type commands directly into the system.",
+"booting": "Booting is the initial process of loading an operating system when a computer or phone is turned on.",
+"distro": "A Linux distro is a variation of the Linux operating system, such as Ubuntu, Debian, or Arch Linux.",
+
+// --- SPORTS ---
+"football": "A team sport played by 11 players per team with the objective of getting the ball into the opponent's goal using the feet, chest, or head.",
+"futsal": "A ball sport played by two teams of five players each on an indoor court.",
+"basketball": "A team sport played by five players per team with the objective of putting the ball through the opponent's basket or hoop.",
+"volleyball": "A sport played by two teams of six players who hit the ball over a net so that it lands in the opponent's area.",
+"rugby": "A high-contact sport played with an oval ball that players carry or kick to score points over the opponent's goal line.",
+"cricket": "A team sport played with a bat and ball, where one team bats while the other team bowls and fields.",
+"badminton": "A racket sport played by two players or two pairs who hit a shuttlecock over a net.",
+"tennis": "A racket sport in which players hit a rubber ball over a net on a court made of hard surface, grass, or clay.",
+"tabletennis": "A racket sport played by hitting a lightweight ball back and forth across a net on a table.",
+"squash": "An indoor racket sport in which two players take turns hitting a small rubber ball against the front wall.",
+"padel": "A racket sport similar to tennis played on an enclosed court with glass walls using solid composite rackets.",
+"pickleball": "A racket sport combining elements of tennis, badminton, and table tennis, played with paddles and a perforated plastic ball.",
+"pencaksilat": "A traditional Indonesian martial art combining graceful movements, physical agility, and self-defense techniques.",
+"karate": "A Japanese martial art focused on punches, kicks, and blocks without using weapons.",
+"taekwondo": "A Korean martial art that emphasizes speed, power, and high kicking techniques.",
+"judo": "A Japanese martial art focused on throws, takedowns, and grappling techniques to defeat an opponent.",
+"jujitsu": "A martial art based on close-range combat and ground grappling techniques that uses flexibility and the opponent's momentum.",
+"boxing": "A combat sport in which two fighters throw punches while wearing specialized gloves inside a roped ring.",
+"muaythai": "A martial art from Thailand that uses eight points of contact: punches, kicks, elbows, and knees.",
+"sumo": "A traditional Japanese wrestling sport in which two wrestlers attempt to push each other out of the competition ring.",
+"swimming": "A sport involving moving through water using strokes such as breaststroke, freestyle, backstroke, or butterfly.",
+"marathon": "A long-distance running event covering 42.195 kilometers that tests a runner's physical and mental endurance.",
+"archery": "A precision sport in which arrows are shot with a bow toward the center of a target.",
+"surfing": "A sport involving riding ocean waves on a specially designed board while maintaining balance.",
+"chess": "A strategy board game played on a 64-square board with the objective of checkmating the opponent's king.",
+"golf": "An outdoor sport in which players hit a small ball into a series of holes using specially designed clubs.",
+"bowling": "A sport in which a heavy ball is rolled down a lane to knock down ten pins arranged at the end.",
+"rockclimbing": "An extreme sport involving climbing natural cliffs or artificial walls using hand grips, footholds, and safety equipment.",
+"kabaddi": "A traditional Indian sport in which one player enters the opponent's area while holding their breath and attempts to touch opponents before returning.",
+"hurling": "A traditional Irish sport played with a curved wooden stick called a hurley and a small ball to score points in the opponent's goal.",
+"sepak_takraw": "A unique team sport combining volleyball and football, played with a rattan or synthetic ball without using the hands.",
+"polo": "A horseback sport in which players use long-handled mallets to hit a small wooden ball toward the opponent's goal.",
+"curling": "An ice sport in which players slide heavy granite stones toward a target while sweeping the ice in front of the stone to control its path.",
+"tchoukball": "A non-contact team sport in which players throw a ball against an elastic rebound net at the end of the court.",
+"dodgeball": "A team sport in which players throw rubber balls at opponents to eliminate them from the playing area.",
+"woodball": "A golf-like sport in which players use a wooden mallet and ball to pass the ball through small wooden gates.",
+"capoeira": "A Brazilian martial art that combines dance movements, music, acrobatics, and fast kicks.",
+"teqball": "A sport played on a specially curved table where players bounce a football using any part of the body except the hands.",
+
+// --- POSITIONS & RULES ---
+"footballpositions": "Positions: Goalkeeper (goalkeeper), Defender (defensive player), Midfielder (attack/defense organizer), and Striker (attacker/goalscorer).",
+"footballrules": "Rules: 11 vs 11 players for 2x45 minutes. Touching the ball with the hands or arms is prohibited except for the goalkeeper inside their own penalty area.",
+"futsalpositions": "Positions: Goalkeeper, Anchor (defender), Flank (left/right winger), and Pivot (main attacker).",
+"futsalrules": "Rules: 5 vs 5 players for 2x20 minutes of playing time. Throw-ins are replaced by kick-ins from the sideline.",
+"basketballpositions": "Positions: Point Guard (ball handler), Shooting Guard (shooter), Small Forward (scorer), Power Forward (rebounder), and Center (rim protector).",
+"basketballrules": "Rules: 5 vs 5 players in 4 quarters. A shot from inside the three-point line is worth 2 points, while a shot from outside is worth 3 points.",
+"volleyballpositions": "Positions: Setter (playmaker), Spiker (attacker), Blocker (blocker), and Libero (defensive specialist).",
+"volleyballrules": "Rules: 6 vs 6 players, with a maximum of 3 touches per team before the ball is sent over the net. A set is generally won by reaching 25 points using rally scoring.",
+"rugbypositions": "Positions: Forwards (ball contesters and defenders) and Backs (attack organizers, passers, and scorers).",
+"rugbyrules": "Rules: Carrying or kicking the oval ball across the opponent's goal line scores points. Hand passes can only be made backward.",
+"cricketpositions": "Positions: Bowler (pitcher), Batsman/Batter (hitter), Wicket-keeper (stump keeper), and Fielders (field defenders).",
+"cricketrules": "Rules: Two teams take turns batting and bowling to score the most runs within a specified number of overs.",
+"badmintoncategories": "Categories: Men's Singles, Women's Singles, Men's Doubles, Women's Doubles, and Mixed Doubles.",
+"badmintonrules": "Rules: Players hit the shuttlecock over the net using the rally-point system, with games played to 21 points in a best-of-three format.",
+"tennisrules": "Rules: The score is counted as 15, 30, 40, then Game. A player generally needs to win 6 games to secure a set.",
+"tabletennisrules": "Rules: Players hit the ball over a net on a table. Players alternate serves, with a game generally played to 11 points.",
+"squashrules": "Rules: Played indoors, with players taking turns hitting a rubber ball against the front wall. Games are generally played to 11 points.",
+"padelrules": "Rules: Played 2 vs 2 on an enclosed court with glass walls. The walls can be used to rebound the ball.",
+"pickleballrules": "Rules: Uses a paddle and a perforated plastic ball. Volleys are not allowed inside the non-volley zone, also known as the kitchen.",
+"pencaksilatrules": "Rules: Scoring is based on valid punches, kicks, and takedowns during three rounds.",
+"karaterules": "Rules: In Kumite, points are awarded for controlled and properly executed techniques to valid target areas.",
+"taekwondorules": "Rules: Kyorugi focuses on kicks to the body protector and head protector, with different point values.",
+"judorules": "Rules: An Ippon can be awarded for a successful throw with appropriate control and impact, or certain holds and submissions.",
+"jiujitsurules": "Rules: Focuses on ground fighting (ne-waza), using joint locks or chokes to force an opponent to submit.",
+"boxingrules": "Rules: Competitors may only use closed-fist punches against legal target areas of the opponent.",
+"muaythairules": "Rules: Uses eight points of contact, including punches, kicks, elbow strikes, and knee strikes.",
+"sumorules": "Rules: A wrestler loses if they step outside the dohyo or if any part of their body other than the soles of their feet touches the ground.",
+"swimmingrules": "Rules: Races use one of four official strokes: breaststroke, freestyle, backstroke, or butterfly.",
+"marathonrules": "Rules: Runners complete the official distance of 42.195 km. The first runner to cross the finish line wins.",
+"archeryrules": "Rules: Archers shoot at a target from a specified distance; the center/X ring provides the highest score.",
+"surfrules": "Rules: Scoring is based on the difficulty, variety of maneuvers, and quality of performance on the waves.",
+"chesspieces": "Pieces: King, Queen, Rook, Bishop, Knight, and Pawn.",
+"chessrules": "Rules: A 1 vs 1 strategy game where the objective is to checkmate the opponent's King.",
+"golfrules": "Rules: Players attempt to complete 18 holes using the fewest strokes possible.",
+"bowlingrules": "Rules: Players roll a heavy ball to knock down 10 pins over 10 frames.",
+"rockclimbingrules": "Rules: Climbers ascend artificial walls or natural rock faces using physical strength and safety equipment.",
+"kabaddipositions": "Positions: Raider (attacker) and Defender (defensive player).",
+"kabaddirules": "Rules: The Raider enters the opponent's area, attempts to tag opponents, and returns to their own area.",
+"hurlingrules": "Rules: Players carry or strike a small ball with a wooden hurley toward the opponent's goal to score.",
+"sepak_takraw_positions": "Positions: Tekong (server), Feeder (setter), and Killer (spiker).",
+"sepak_takraw_rules": "Rules: 3 vs 3 players send a rattan or synthetic ball over the net without using their hands, with a maximum of 3 touches.",
+"polorules": "Rules: Players ride horses while hitting a small wooden ball with a long mallet toward the opponent's goal.",
+"curlingrules": "Rules: Players slide granite stones across ice toward a target called the house while teammates sweep the ice to control the stone's path.",
+"tchoukballrules": "Rules: Players throw a ball at an elastic rebound net at the end of the court without physical contact between players.",
+"dodgeballrules": "Rules: Players throw rubber balls at opponents; a player hit by a valid throw is eliminated.",
+"woodballrules": "Rules: Players use a special mallet to guide a wooden ball through a small wooden gate using as few strokes as possible.",
+"capoeirarules": "Rules: A Brazilian martial art performed like a dance accompanied by music, incorporating acrobatics and spinning kicks.",
+"teqballrules": "Rules: Played on a specially curved table, with players using their bodies to return a football without using their hands or arms.",
+
+
+// --- ABOUT THE UNIVERSE ---
+"solar_system": "A collection of celestial objects consisting of the Sun at its center and all objects bound by its gravitational force.",
+"milky_way": "A spiral galaxy containing our Solar System and hundreds of billions of stars.",
+"planet": "A celestial body that orbits a star, is massive enough to become nearly round, and has cleared its orbital neighborhood.",
+"mercury": "The closest planet to the Sun and the smallest planet in the Solar System.",
+"venus": "The second planet from the Sun and the hottest planet in the Solar System due to its thick greenhouse atmosphere.",
+"earth": "Earth is the third planet from the Sun in the Solar System.",
+"mars": "The fourth planet from the Sun, known as the Red Planet because of the iron oxide on its surface.",
+"jupiter": "The fifth planet from the Sun and the largest planet in the Solar System, classified as a gas giant.",
+"saturn": "The sixth planet from the Sun, famous for its large and spectacular ring system made mostly of ice and rock.",
+"uranus": "The seventh planet from the Sun, an ice giant with an extremely tilted rotational axis that makes it appear to rotate sideways.",
+"neptune": "The eighth and farthest planet from the Sun, an ice giant with strong winds in its atmosphere.",
+"pluto": "A dwarf planet located in the Kuiper Belt that was once considered the ninth planet.",
+"asteroid": "A rocky celestial object that orbits the Sun, with many located in the Asteroid Belt between Mars and Jupiter.",
+"comet": "A celestial object made of ice and dust that orbits the Sun in a highly elliptical path and can develop a glowing tail when approaching the Sun.",
+"meteoroid": "A small piece of rock or metal in space that orbits the Sun.",
+"kuiper_belt": "A region beyond Neptune containing thousands of icy objects, dwarf planets, and comets.",
+"gas_giant": "A very large planet primarily composed of hydrogen and helium, such as Jupiter and Saturn.",
+"ice_giant": "A large planet composed largely of heavier elements such as water, ammonia, and methane, like Uranus and Neptune.",
+"dwarf_planet": "A celestial body that orbits the Sun and is nearly round but has not cleared its orbital neighborhood.",
+"star": "A massive, extremely hot ball of gas that produces its own light through nuclear fusion in its core, such as the Sun.",
+"nebula": "A massive cloud of gas and dust in space, often serving as a birthplace for new stars.",
+"black_hole": "A region of space with extremely strong gravity from which nothing, not even light, can escape.",
+"natural_satellite": "A celestial body that orbits a planet or another larger celestial body, such as the Moon orbiting Earth.",
+"exoplanet": "A planet outside our Solar System that orbits another star.",
+"pulsar": "A rapidly rotating neutron star that emits electromagnetic radiation at regular intervals.",
+"supernova": "A powerful stellar explosion that can mark the end of the life cycle of a massive star.",
+"andromeda": "The nearest major spiral galaxy to the Milky Way, about 2.5 million light-years away, and expected to interact with the Milky Way in the distant future.",
+"galaxy": "A massive system held together by gravity, consisting of billions of stars, gas, dust, and dark matter.",
+"universe": "The entirety of space and time containing all matter, energy, planets, stars, and galaxies.",
+"light_year": "A unit of astronomical distance measuring how far light travels in one year, approximately 9.46 trillion kilometers.",
+"oort_cloud": "A vast spherical region containing countless icy objects and comets at the outermost boundary of the Solar System.",
+"ton_618": "TON 618 is one of the most massive known supermassive black holes, with an estimated mass of around 66 billion times that of the Sun.",
+"stephenson_2_18": "Stephenson 2-18 is a red supergiant star estimated to be extremely large, with a radius around 2,150 times that of the Sun.",
+"sagittarius_a_star": "Sagittarius A* is the supermassive black hole at the center of the Milky Way, about 26,000 light-years from Earth.",
+
+
+// --- PROFESSIONS ---
+"programmer": "A programmer is a professional who writes, tests, and maintains computer code to create software.",
+"developer": "A developer designs, builds, and maintains software applications or websites.",
+"data_scientist": "A data scientist analyzes large amounts of raw data to discover patterns and develop useful solutions.",
+"cybersecurity_specialist": "A cybersecurity specialist protects computer systems and networks from cyber threats and attacks.",
+"ui_ux_designer": "A UI/UX designer creates user interfaces and experiences that make applications comfortable and easy to use.",
+"game_developer": "A game developer creates games by designing their logic, graphics, and gameplay mechanics.",
+"system_administrator": "A system administrator manages and maintains the reliability of servers and computer networks.",
+"content_creator": "A content creator produces educational, entertaining, or informational content for digital media and social platforms.",
+"digital_marketer": "A digital marketer promotes products or services through digital channels such as social media and search engines.",
+"copywriter": "A copywriter writes commercial text designed to persuade or attract readers toward a product or service.",
+"video_editor": "A video editor combines and processes video clips, audio, and visual effects into a complete video.",
+"animator": "An animator creates the illusion of movement using 2D images, 3D models, or digital visual effects.",
+"vfx_artist": "A VFX artist creates computer-generated visual effects for films, advertisements, or games.",
+"streamer": "A streamer broadcasts their activities live through an online streaming platform.",
+"virtual_assistant": "A virtual assistant provides administrative or technical support remotely.",
+"doctor": "A doctor is a medical professional who diagnoses, treats, and helps prevent diseases.",
+"nurse": "A nurse provides nursing care and assists patients with their healthcare needs.",
+"pharmacist": "A pharmacist prepares, compounds, and dispenses medications according to prescriptions.",
+"psychologist": "A psychologist helps people understand and manage emotions, behavior, and mental well-being.",
+"psychiatrist": "A psychiatrist is a medical doctor specializing in mental health who can diagnose conditions and prescribe medication.",
+"physiotherapist": "A physiotherapist helps patients restore physical movement and function.",
+"dentist": "A dentist specializes in the health and treatment of teeth, gums, and the mouth.",
+"midwife": "A midwife provides care and support during pregnancy, childbirth, and early newborn care.",
+"architect": "An architect designs the structure, appearance, and spatial layout of buildings.",
+"civil_engineer": "A civil engineer designs and oversees infrastructure projects such as roads, bridges, and buildings.",
+"electrical_engineer": "An electrical engineer designs and tests electrical systems and equipment.",
+"mechanical_engineer": "A mechanical engineer designs, analyzes, and develops machines and mechanical equipment.",
+"astronaut": "An astronaut is a trained explorer or researcher who carries out missions in space.",
+"astronomer": "An astronomer studies celestial objects such as stars, planets, and galaxies.",
+"researcher": "A researcher conducts studies and experiments to discover new knowledge.",
+"scientist": "A scientist studies and applies scientific principles systematically.",
+"contractor": "A contractor carries out construction projects and is responsible for completing work according to plans.",
+"construction_worker": "A construction worker is a skilled worker involved in physical construction tasks such as working with wood, stone, or metal.",
+"teacher": "A teacher is an education professional who teaches, educates, and guides students.",
+"lecturer": "A lecturer is a professional educator and researcher at a college or university.",
+"judge": "A judge is a judicial official who presides over court proceedings and makes legal decisions.",
+"prosecutor": "A prosecutor represents the state in criminal proceedings.",
+"lawyer": "A lawyer provides legal services and represents clients in legal matters and court.",
+"notary": "A notary is a public official authorized to prepare and authenticate legal documents.",
+"pilot": "A pilot is a professional who operates an aircraft.",
+"train_driver": "A train driver operates and controls a railway train.",
+"ship_captain": "A ship captain is the highest-ranking person responsible for operating and commanding a vessel.",
+"driver": "A driver operates land-based motor vehicles such as cars, buses, or trucks.",
+"chef": "A chef is a professional cook who manages a kitchen and prepares food.",
+"barista": "A barista specializes in preparing and serving coffee and other beverages.",
+"waiter": "A waiter serves food and drinks to customers at a restaurant.",
+"cashier": "A cashier handles customer payment transactions, both cash and cashless.",
+"accountant": "An accountant records, manages, and examines financial statements and transactions.",
+"manager": "A manager leads an organization or team and oversees strategies and daily operations.",
+"salesperson": "A salesperson promotes and sells products or services to customers.",
+"farmer": "A farmer manages agricultural land to produce food and other crops.",
+"livestock_farmer": "A livestock farmer raises and manages animals for meat, milk, eggs, or other products.",
+"fisherman": "A fisherman catches fish and other seafood as a livelihood.",
+"security_guard": "A security guard protects people, property, and workplace environments.",
+"police_officer": "A police officer enforces the law and helps maintain public safety and order.",
+"soldier": "A soldier is a military service member who helps defend the sovereignty and security of a country.",
+"firefighter": "A firefighter responds to fires, emergencies, and rescue situations.",
+"journalist": "A journalist gathers, investigates, and reports news for mass media.",
+"photographer": "A photographer captures moments or subjects using a camera.",
+
+
+// --- POSITIONS & RANKS ---
+"ceo": "CEO (Chief Executive Officer) is the highest-ranking executive in a company and is responsible for major strategic decisions.",
+"cto": "CTO (Chief Technology Officer) is the executive responsible for technology development and product innovation.",
+"cfo": "CFO (Chief Financial Officer) is the executive responsible for company finances, financial risks, and financial planning.",
+"director": "A director is a senior executive who leads a major department or division within a company.",
+"manager": "A manager leads a team and is responsible for operations, task allocation, and achieving daily targets.",
+"supervisor": "A supervisor directly oversees staff performance and daily work activities.",
+"team_lead": "A team lead guides, directs, and assists team members in completing specific tasks.",
+"senior": "Senior staff are experienced employees who handle complex responsibilities and mentor junior employees.",
+"junior": "Junior staff are entry-level employees who are beginning their careers and usually work under senior guidance.",
+"intern": "An intern is a student or recent graduate who works temporarily to gain practical experience.",
+"freelancer": "A freelancer is an independent worker who offers services without being permanently employed by a single company.",
+"commissioner": "A commissioner is a person responsible for overseeing a company's management and providing advice to the board of directors.",
+"founder": "A founder or co-founder is a person who establishes and helps build a company or organization from the beginning.",
+"president": "A president is the head of state and/or head of government in a republic.",
+"vice_president": "A vice president is a government official who assists the president and may assume presidential duties when necessary.",
+
+// --- GOVERNMENT POSITIONS & RANKS ---
+"primeminister": "The Prime Minister is the head of government in a parliamentary system who leads the cabinet.",
+"minister": "A Minister is a public official who heads a government ministry and manages a specific area of government.",
+"parliament": "Parliament is the legislative body responsible for making laws and overseeing the government.",
+"senator": "A Senator is a member of a senate or upper house of parliament who represents a particular region or state.",
+"governor": "A Governor is the head of government at the provincial level.",
+"regent": "A Regent is the head of government at the regency level.",
+"mayor": "A Mayor is the head of government at the city level.",
+"ambassador": "An Ambassador is the highest-ranking diplomat representing their country in a foreign country.",
+"commanderinchief": "A Commander-in-Chief is the highest military commander responsible for leading the armed forces.",
+"general": "A General is a senior military officer rank, particularly in the army.",
+"admiral": "An Admiral is a senior military officer rank in the navy.",
+"marshal": "A Marshal is a senior military officer rank, commonly associated with the air force in some countries.",
+"colonel": "A Colonel is a senior military officer who may command a regiment or other major unit.",
+"captain": "A Captain is a military officer rank that commonly commands a company or operational unit.",
+"sergeant": "A Sergeant is a non-commissioned officer who may lead a squad and supervise junior soldiers.",
+"soldier": "A Soldier is a member of the basic personnel level of a military organization.",
+"provincialpolicechief": "The Provincial Police Chief is the highest-ranking police official in a province.",
+"districtpolicechief": "The District Police Chief is the highest-ranking police official at the district or city level.",
+"secretarygeneral": "A Secretary-General is the senior executive leader of a public or international organization.",
+"pope": "The Pope is the supreme leader of the Catholic Church and the head of Vatican City.",
+"caliph": "A Caliph is a title historically used for the leader of the Muslim community in a caliphate.",
+"king": "A King or Queen is the head of a monarchy who serves as the head of state or government, traditionally through hereditary succession.",
+
+// --- PHYSICS & ENERGY ---
+"physics": "Physics is the branch of science that studies matter, energy, forces, and the laws of the universe.",
+"mass": "Mass is the amount of matter contained in an object.",
+"force": "Force is a push or pull that can change an object's position, velocity, or shape.",
+"energy": "Energy is the capacity to do work.",
+"kinetic": "Kinetic energy is the energy possessed by an object because of its motion.",
+"potential": "Potential energy is stored energy resulting from an object's position or condition.",
+"thermodynamics": "Thermodynamics is the branch of physics that studies the relationships between heat, temperature, and other forms of energy.",
+"quantum": "Quantum physics is the branch of physics that studies the behavior of matter and energy at atomic and subatomic scales.",
+"relativity": "The theory of relativity is a theory developed by Albert Einstein that explains the relationships between space, time, motion, and gravity.",
+"photon": "A photon is an elementary particle that makes up light and other electromagnetic radiation.",
+"vector": "A vector is a physical quantity that has both magnitude and direction, such as velocity or force.",
+
+// --- CHEMISTRY & MATTER ---
+"chemistry": "Chemistry is the science that studies the structure, properties, composition, and reactions of matter.",
+"element": "An element is a pure substance that cannot be broken down into simpler substances by chemical means, such as gold or oxygen.",
+"compound": "A compound is a substance formed from two or more different chemical elements bonded together.",
+"molecule": "A molecule is a group of two or more atoms chemically bonded together.",
+"electron": "An electron is a negatively charged subatomic particle associated with an atomic nucleus.",
+"proton": "A proton is a positively charged subatomic particle found inside the atomic nucleus.",
+"neutron": "A neutron is a neutral subatomic particle found inside the atomic nucleus.",
+"solution": "A solution is a homogeneous mixture consisting of a solute and a solvent.",
+"acid": "An acid is a substance that generally has a pH below 7 and can donate hydrogen ions in water.",
+"base": "A base is a substance that generally has a pH above 7 and can neutralize an acid.",
+"reaction": "A chemical reaction is a process in which substances are transformed into new substances with different properties.",
+
+// --- BIOLOGY & LIFE ---
+"biology": "Biology is the branch of science that studies living organisms and their life processes.",
+"cell": "A cell is the smallest structural and functional unit of a living organism.",
+"dna": "DNA (Deoxyribonucleic Acid) is the molecule that carries genetic instructions for the development and function of living organisms.",
+"rna": "RNA is a molecule involved in carrying and using genetic information to help produce proteins in cells.",
+"gene": "A gene is a unit of heredity stored in DNA that influences traits and biological functions.",
+"metabolism": "Metabolism is the collection of chemical processes in the body that convert nutrients into energy and other substances.",
+"organelle": "An organelle is a specialized structure inside a cell that performs a specific function, such as the mitochondrion.",
+"mitochondria": "Mitochondria are organelles that produce much of the usable energy needed by cells.",
+"chlorophyll": "Chlorophyll is the green pigment in plants that absorbs light energy for photosynthesis.",
+"species": "A species is a basic biological classification whose members can generally reproduce with one another and produce fertile offspring.",
+"ecology": "Ecology is the study of interactions between living organisms and their environment.",
+
+// --- ASTRONOMY & EARTH SCIENCE ---
+"astronomy": "Astronomy is the science that studies celestial objects, outer space, and phenomena in the universe.",
+"geology": "Geology is the science that studies Earth's structure, composition, history, and geological processes.",
+"magma": "Magma is molten rock found beneath Earth's surface.",
+"lava": "Lava is magma that has reached Earth's surface, usually through volcanic activity.",
+"tectonics": "Plate tectonics is the theory that Earth's large crustal plates move and interact, causing phenomena such as earthquakes.",
+"atmosphere": "The atmosphere is the layer of gases surrounding a planet that helps regulate temperature and protects against radiation.",
+"orbit": "An orbit is the curved path followed by an object as it moves around another celestial body.",
+
+// --- WORLD RELIGIONS & BELIEFS ---
+"islam": "Islam is a monotheistic religion revealed to Prophet Muhammad, with the Quran as its holy scripture and the mosque as its place of worship.",
+"christianity": "Christianity is a monotheistic religion based on the teachings of Jesus Christ, with the Bible as its holy scripture and churches as places of worship.",
+"catholicism": "Catholicism is the largest Christian denomination, led by the Pope and centered in Vatican City.",
+"hinduism": "Hinduism is one of the world's oldest religions, originating in India and associated with scriptures such as the Vedas.",
+"buddhism": "Buddhism is a spiritual tradition based on the teachings of Siddhartha Gautama, emphasizing the path toward enlightenment.",
+"confucianism": "Confucianism is a philosophical and ethical tradition based on the teachings of Confucius (Kongzi).",
+"judaism": "Judaism is one of the world's oldest monotheistic religions, centered on the traditions and scriptures of the Jewish people.",
+"sikhism": "Sikhism is a religion originating in India, founded by Guru Nanak, teaching devotion to one God and equality.",
+"taoism": "Taoism is a Chinese philosophical and religious tradition emphasizing harmony with the Tao.",
+"shinto": "Shinto is the traditional Japanese religious tradition centered on the worship of kami and practiced at Shinto shrines.",
+"bahai": "The Baháʼí Faith is a global monotheistic religion teaching the unity of humanity and the unity of religions.",
+"jainism": "Jainism is an Indian religion that emphasizes non-violence (Ahimsa) toward all living beings.",
+"zoroastrianism": "Zoroastrianism is an ancient religion originating in Persia and based on the teachings of Zarathustra.",
+
+// --- RELIGIOUS TERMS ---
+"monotheism": "Monotheism is the belief in the existence of one God.",
+"polytheism": "Polytheism is the belief in or worship of multiple gods or deities.",
+"atheism": "Atheism is the lack of belief in the existence of God or gods.",
+"agnosticism": "Agnosticism is the view that the existence of God or supernatural realities cannot be known or proven with certainty.",
+"scripture": "Scripture is a religious text regarded as sacred and authoritative by a religious tradition.",
+"placeofworship": "A place of worship is a building or designated area where people gather for prayer, religious practices, or spiritual activities.",
+
+// --- SCHOOL SUBJECTS ---
+"mathematics": "Mathematics is the study of patterns, quantities, structures, change, and space using logical reasoning.",
+"language": "Language studies involve grammar, vocabulary, and communication structures used in spoken and written communication.",
+"history": "History is the study and analysis of past events and their impact on human civilization.",
+"geography": "Geography is the study of Earth, landscapes, climate phenomena, and interactions between humans and their environment.",
+"economics": "Economics is the study of how people manage limited resources to satisfy their needs and wants.",
+"art": "Art is a field of creative expression focused on aesthetics and visual, auditory, or physical forms of creativity.",
+
+// --- LEARNING METHODS ---
+"howtolearnmath": "To learn mathematics, understand the basic concepts first, learn the essential formulas, and consistently practice different types of problems.",
+"howtolearnlanguage": "To learn a language, read frequently, listen to native speakers, build daily vocabulary, and actively practice speaking.",
+"howtolearnhistory": "To learn history, understand the chronological sequence and cause-and-effect relationships of events rather than only memorizing dates and names.",
+"howtolearngeography": "To learn geography, use maps and globes, observe natural phenomena around you, and connect theory with real-world conditions.",
+"howtolearneconomics": "To learn economics, understand supply and demand, analyze statistical graphs, and study financial cases from everyday life.",
+"howtolearnart": "To learn art, study the works of skilled artists, master basic techniques and tools, and experiment without being afraid of mistakes.",
+
+// --- APPLICATION / PRACTICAL USE ---
+"applymath": "Mathematics can be applied to calculating transactions, measuring objects, planning budgets, and analyzing logical data.",
+"applylanguage": "Language can be applied by writing documents, giving speeches, expressing ideas clearly, and communicating effectively.",
+"applyhistory": "History can be applied by learning from past mistakes, making better decisions in the future, and preserving cultural heritage.",
+"applygeography": "Geography can be applied through compass/GPS navigation, disaster-risk assessment, urban planning, and environmental conservation.",
+"applyeconomics": "Economics can be applied by managing money, planning finances, developing business strategies, and spending wisely according to needs.",
+"applyart": "Art can be applied through painting, playing music, graphic design, dancing, or creating handmade crafts.",
+
+// --- ANIMAL DEFINITIONS ---
+"cat": "A cat is a small carnivorous mammal commonly kept as a pet because of its generally friendly and affectionate nature.",
+"dog": "A dog is a carnivorous mammal known for its intelligence, loyalty, and highly developed sense of smell.",
+"bird": "A bird is a warm-blooded vertebrate with feathers and a beak, and most species reproduce by laying eggs.",
+"fish": "A fish is a cold-blooded aquatic vertebrate that generally breathes using gills.",
+"tiger": "A tiger is the largest living cat species and an apex predator recognized by its distinctive striped coat.",
+"elephant": "An elephant is the largest living land animal, characterized by its trunk, tusks, and large ears.",
+"ant": "An ant is a social insect that lives in organized colonies and can carry objects many times its own body weight.",
+
+// --- ANIMAL BEHAVIOR ---
+"catbehavior": "Cat behavior includes purring when comfortable, rubbing against objects or people for scent marking, and stretching or extending their claws.",
+"dogbehavior": "Dog behavior includes wagging the tail when excited, barking as a form of communication, and sniffing the ground to gather information.",
+"birdbehavior": "Bird behavior includes seasonal migration, vocalization for communication or mating, and nest building.",
+"fishbehavior": "Fish behavior includes schooling to reduce the risk of predation and migration between different aquatic environments.",
+"tigerbehavior": "Tiger behavior includes solitary hunting, using camouflage while stalking prey, and swimming or spending time in water.",
+"elephantbehavior": "Elephant behavior includes strong social bonds, using water or mud to cool the body, and communicating through low-frequency sounds.",
+"antbehavior": "Ant behavior includes cooperating to carry food, communicating through antennae, and building complex nests.",
+
+// --- ANIMAL GROUPS ---
+"mammals": "Mammals are animals that have hair or fur, produce milk for their young, and are generally warm-blooded.",
+"reptiles": "Reptiles are vertebrates with scaly skin that generally breathe using lungs and are ectothermic.",
+"amphibians": "Amphibians are vertebrates that commonly spend parts of their life cycle in both aquatic and terrestrial environments.",
+"birds": "Birds are vertebrates covered in feathers and possessing beaks and forelimbs modified into wings.",
+"fishgroup": "Fish are aquatic vertebrates that generally breathe using gills.",
+"insects": "Insects are invertebrates with three main body sections and six legs.",
+"mollusks": "Mollusks are soft-bodied animals, some of which have shells, such as snails and certain mollusks.",
+
+// --- FOOD PLANTS ---
+"rice": "Rice is a major food crop and an important source of carbohydrates for billions of people worldwide.",
+"wheat": "Wheat is a cereal crop rich in carbohydrates and fiber, widely used to produce flour, bread, and noodles.",
+"vegetables": "Vegetables are edible plant parts such as spinach, carrots, and cabbage that provide vitamins, minerals, and fiber.",
+"fruit": "Fruit is the mature structure of a flowering plant that usually contains seeds and is commonly eaten fresh.",
+
+// --- MEDICINAL PLANTS & SPICES ---
+"ginger": "Ginger is a medicinal rhizome commonly used in food and traditional remedies.",
+"turmeric": "Turmeric is a spice and medicinal plant containing curcumin, a compound studied for its anti-inflammatory and antioxidant properties.",
+
+// --- ORNAMENTAL & NON-FOOD PLANTS ---
+"orchid": "An orchid is a flowering ornamental plant, with many species growing as epiphytes on other plants without taking nutrients from their hosts.",
+"cactus": "A cactus is a succulent plant adapted to dry environments by storing water in its tissues.",
+
+// --- POISONOUS PLANTS & FUNGI ---
+"poisonousplants": "Poisonous plants are plants that contain natural toxins that can be harmful if swallowed or improperly handled.",
+"thornapple": "Thornapple (Datura) is a poisonous plant containing tropane alkaloids that can cause serious poisoning.",
+"poisonousmushroom": "Poisonous mushrooms, such as Amanita phalloides, contain dangerous toxins and should not be consumed.",
+
+// --- INDONESIAN & WORLD FIGURES ---
+"soekarno": "Soekarno was the first President of Indonesia and one of the country's principal proclamators of independence. He was born in Surabaya on June 6, 1901.",
+"mohammadhatta": "Mohammad Hatta was Indonesia's first Vice President and is known as the Father of Indonesian Cooperatives. He was born in Bukittinggi on August 12, 1902.",
+"pangerandiponegoro": "Prince Diponegoro was an Indonesian national hero who led the Java War against Dutch colonial forces. He was born in Yogyakarta on November 11, 1785.",
+"radenajengkartini": "R.A. Kartini was an Indonesian national heroine who advocated for women's education and rights. She was born in Jepara on April 21, 1879.",
+"kiadjardewantara": "Ki Hajar Dewantara was known as the Father of Indonesian National Education and founded Taman Siswa. He was born in Yogyakarta on May 2, 1889.",
+"jenderalsudirman": "General Soedirman was the first Commander-in-Chief of the Indonesian National Armed Forces and led guerrilla resistance during the struggle for independence. He was born in Purbalingga on January 24, 1916.",
+"cutnyakdhien": "Cut Nyak Dhien was an Indonesian national heroine from Aceh who led resistance against Dutch colonial forces. She was born in Lampadang in 1848.",
+"nelsonmandela": "Nelson Mandela was an anti-apartheid leader and the first Black President of South Africa. He was born in Mvezo, South Africa, on July 18, 1918.",
+"mahatmagandhi": "Mahatma Gandhi was a leader of India's independence movement who advocated nonviolent resistance. He was born in Porbandar, India, on October 2, 1869.",
+
+// --- WORLD REVOLUTIONARY FIGURES ---
+"georgewashington": "George Washington was a leader of the American Revolutionary War and the first President of the United States. He was born in Westmoreland County, Virginia, on February 22, 1732.",
+"simonbolivar": "Simón Bolívar was a revolutionary leader who helped liberate several South American countries from Spanish rule. He was born in Caracas, Venezuela, on July 24, 1783.",
+"joanofarc": "Joan of Arc was a French national heroine who led French forces during the Hundred Years' War. She was born in Domrémy, France, around 1412.",
+"sun-yat-sen": "Sun Yat-sen was a founding figure of modern China who played a leading role in the 1911 Revolution that ended the Qing imperial system. He was born in Guangdong, China, on November 12, 1866.",
+"joserizal": "José Rizal was a Filipino national hero who advocated reform and independence from Spanish colonial rule through his writings. He was born in Calamba, Philippines, on June 19, 1861.",
+"mustafakemal": "Mustafa Kemal Atatürk was the founder and first President of the modern Republic of Turkey. He was born in Salonika, now Thessaloniki, on May 19, 1881.",
+"giuseppegaribaldi": "Giuseppe Garibaldi was an Italian general and national hero who played a major role in the unification of Italy during the Risorgimento. He was born in Nice, France, on July 4, 1807.",
+
+// --- WORLD REVOLUTIONARY FIGURES ---
+"jose_de_san_martin": "José de San Martín was a general and liberator who played a major role in the independence of Argentina, Chile, and Peru from Spanish rule. He was born in Yapeyú, Argentina, on February 25, 1778.",
+"che_guevara": "Che Guevara was an Argentine revolutionary who played a major role in the Cuban Revolution. He was born in Rosario, Argentina, on June 14, 1928.",
+"winston_churchill": "Winston Churchill was a British Prime Minister who led the United Kingdom during much of World War II. He was born in Oxfordshire, England, on November 30, 1874.",
+"toussaint_louverture": "Toussaint Louverture was a leader of the Haitian Revolution who fought against slavery and helped establish an independent Haiti. He was born in Saint-Domingue, now Haiti, on May 20, 1743.",
+"emiliano_zapata": "Emiliano Zapata was a leading figure of the Mexican Revolution who advocated for the rights of local farmers and peasants. He was born in Anenecuilco, Mexico, on August 8, 1879.",
+
+// --- FAMOUS ATHLETES, SKILLS & ABILITIES ---
+"lionel_messi": "Lionel Messi is a legendary Argentine football player. His key skills include quick dribbling, excellent vision, and highly accurate free-kick execution.",
+"cristiano_ronaldo": "Cristiano Ronaldo is a legendary Portuguese football player. His key skills include powerful headers, accurate shooting, and exceptional physical fitness.",
+"michael_jordan": "Michael Jordan is a legendary American basketball player. His key skills include high jumping ability, powerful dunks, strong defense, and composure when scoring crucial points.",
+"lebron_james": "LeBron James is a top-level American basketball player. His key skills include strong athleticism, accurate passing as a playmaker, and leadership on the court.",
+"usain_bolt": "Usain Bolt is a Jamaican sprinter widely regarded as one of the fastest sprinters of all time. His key strengths include explosive acceleration and a long, powerful stride.",
+"roger_federer": "Roger Federer is a legendary Swiss tennis player. His key skills include a highly precise forehand, an efficient serve, and elegant footwork on the court.",
+"michael_phelps": "Michael Phelps is an American Olympic swimmer. His key strengths include exceptional butterfly technique, long reach, and outstanding endurance.",
+"taufik_hidayat": "Taufik Hidayat is a legendary Indonesian badminton player. His key skills include a powerful backhand smash, precise attacking shots, and excellent net control.",
+"lin_dan": "Lin Dan is a legendary Chinese badminton player. His key skills include fast-paced play, sharp attacking smashes, and exceptional stamina.",
+"muhammad_ali": "Muhammad Ali was a legendary American heavyweight boxer. His key skills included quick footwork, lightning-fast jabs, and highly effective defense.",
+"mike_tyson": "Mike Tyson is a legendary American heavyweight boxer. His key skills include the peek-a-boo style, evasive head movement, and exceptional punching power.",
+"tom_brady": "Tom Brady is a legendary American football (NFL) quarterback. His key skills include quickly reading defensive tactics and delivering accurate long-range passes.",
+"shohei_ohtani": "Shohei Ohtani is a Japanese baseball star known for his rare two-way ability as a high-velocity pitcher and powerful hitter.",
+"michael_schumacher": "Michael Schumacher is a legendary German Formula One driver. His key strengths included exceptional control in wet conditions and consistent lap times.",
+
+// --- CLASSICAL MUSLIM SCIENTISTS & THEIR CONTRIBUTIONS ---
+"avicenna": "Avicenna (Ibn Sina) was a Muslim scientist and philosopher whose medical works had a major influence on the development of medicine. His famous work is 'The Canon of Medicine' (Al-Qanun fi al-Tibb).",
+"al_khwarizmi": "Al-Khwarizmi was a Muslim mathematician whose work was foundational to algebra and algorithms. The word 'algorithm' derives from the Latinized form of his name.",
+"ibn_al_haytham": "Ibn al-Haytham (Alhazen) was a Muslim scientist often regarded as a pioneer of modern optics. He studied the camera obscura and developed influential experimental approaches.",
+"al_biruni": "Al-Biruni was a Muslim astronomer and scholar who made important calculations concerning Earth's size and studied geographical locations.",
+"al_jazari": "Al-Jazari was a Muslim engineer known for designing sophisticated mechanical devices, including automated machines, water pumps, and the famous Elephant Clock.",
+
+// --- WORLD SCIENTISTS & THEIR DISCOVERIES ---
+"albert_einstein": "Albert Einstein was a theoretical physicist best known for the theory of relativity and the famous equation E=mc², which transformed our understanding of space, time, and gravity.",
+"isaac_newton": "Isaac Newton was a physicist who formulated the laws of motion and universal gravitation, forming major foundations of classical physics.",
+"nikola_tesla": "Nikola Tesla was an inventor and electrical engineer who made major contributions to alternating-current (AC) electrical systems.",
+"marie_curie": "Marie Curie was a physicist and chemist who discovered the elements polonium and radium and pioneered research into radioactivity.",
+"galileo_galilei": "Galileo Galilei was an astronomer who made major improvements to the telescope and provided important observations supporting heliocentrism.",
+"charles_darwin": "Charles Darwin was a naturalist who developed the theory of evolution by natural selection, explaining the diversity of life on Earth.",
+"thomas_edison": "Thomas Edison was an inventor and businessman who developed and commercialized practical technologies, including an improved incandescent light bulb, the phonograph, and motion-picture technology.",
+
+// --- HOUSEHOLD OBJECTS ---
+"mattress": "A mattress is a soft sleeping surface covered with fabric and filled with materials such as foam, cotton, or springs.",
+"table": "A table is a piece of furniture with a flat surface supported by legs, used for placing objects or food.",
+"chair": "A chair is a piece of furniture designed for sitting, usually with a backrest.",
+"wardrobe": "A wardrobe is a large piece of furniture with doors used for storing clothes or other belongings.",
+"door": "A door is a movable panel that covers an opening in a wall and can be opened or closed to provide access.",
+"window": "A window is an opening in a wall, usually fitted with glass, that provides natural light and ventilation.",
+"lamp": "A lamp is a device that produces light by converting electrical energy or another form of energy into illumination.",
+"broom": "A broom is a cleaning tool with bristles or fibers attached to a handle, used for sweeping floors.",
+"plate": "A plate is a shallow dish used for serving or eating food.",
+"glass": "A glass is a container, usually cylindrical and open at the top, used for drinking liquids.",
+"spoon": "A spoon is a utensil with a handle and a small bowl-shaped end used for eating or serving food.",
+"fork": "A fork is a utensil with a handle and several pointed prongs used for picking up food.",
+"stove": "A stove is a kitchen appliance that produces heat using gas, electricity, or another fuel for cooking.",
+"frying_pan": "A frying pan is a shallow metal cooking pan used for frying or sautéing food.",
+"pot": "A pot is a deep cooking container with tall sides and handles, commonly used for boiling water or cooking food.",
+"refrigerator": "A refrigerator is an electrical appliance that keeps food and drinks cold to slow spoilage.",
+"washing_machine": "A washing machine is a household appliance designed to wash and rinse clothes.",
+"television": "A television is an electronic device that receives and displays audiovisual signals.",
+
+// --- VEHICLES (LAND, SEA & AIR) ---
+"bicycle": "A bicycle is a two-wheeled land vehicle powered by human pedaling.",
+"motorcycle": "A motorcycle is a two-wheeled motor vehicle powered by an internal-combustion engine or electric motor.",
+"car": "A car is a four-wheeled or multi-wheeled motor vehicle designed primarily to transport passengers.",
+"bus": "A bus is a large road vehicle designed to transport many passengers.",
+"truck": "A truck is a large motor vehicle designed to transport cargo and heavy goods.",
+"train": "A train is a series of rail vehicles, usually pulled or powered by a locomotive, used to transport passengers or goods.",
+"tram": "A tram is a rail-based passenger vehicle that operates on tracks, often along urban streets.",
+"ship": "A ship is a large watercraft used to transport passengers or cargo across seas and oceans.",
+"boat": "A boat is a smaller watercraft powered by oars, sails, or a small motor.",
+"submarine": "A submarine is a military or research vessel designed to operate underwater.",
+"airplane": "An airplane is a winged aircraft that flies by generating aerodynamic lift.",
+"helicopter": "A helicopter is an aircraft that is lifted and propelled by one or more large rotors.",
+"hot_air_balloon": "A hot-air balloon is an aircraft consisting of a large envelope filled with heated air that allows it to float.",
+
+    };
+
+
+    /* ======================================================
+       BERSIHKAN TEKS
+    ====================================================== */
+
+    function bersihkanTeks(teks) {
+
+      return teks
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    }
+
+
+    /* ======================================================
+       KEYBOARD QWERTY
+    ====================================================== */
+
+    const keyboardTetangga = {
+
+      a: "qwsz",
+      b: "vghn",
+      c: "xdfv",
+      d: "ersfcx",
+      e: "wsdr",
+      f: "rtgvcd",
+      g: "tyhbvf",
+      h: "yujnbg",
+      i: "ujko",
+      j: "ikmnhu",
+      k: "olmji",
+      l: "kop",
+      m: "njk",
+      n: "bhjm",
+      o: "iklp",
+      p: "ol",
+      q: "wa",
+      r: "edft",
+      s: "wedxza",
+      t: "rfgy",
+      u: "yhji",
+      v: "cfgb",
+      w: "qase",
+      x: "zsdc",
+      y: "tghu",
+      z: "asx"
+
+    };
+
+
+    function isTypoKeyboard(
+      hurufAsli,
+      hurufTypo
+    ) {
+
+      return (
+        keyboardTetangga[hurufAsli] &&
+        keyboardTetangga[hurufAsli]
+          .includes(hurufTypo)
+      );
+
+    }
+
+
+    /* ======================================================
+       STEMMING SEDERHANA
+    ====================================================== */
+
+    function potongImbuhan(teks) {
+
+      const kataBuang = [
+        "tentang",
+        "mengenai",
+        "soal",
+        "seputar",
+        "apakah",
+        "bagaimana",
+        "jelaskan",
+        "sebutkan",
+        "apa",
+        "siapa",
+        "dimana",
+        "kenapa",
+        "mengapa",
+        "dong",
+        "kah",
+        "lah"
+      ];
+
+
+      return teks
+        .split(" ")
+        .map(kata => {
+
+          let hasil = kata;
+
+          for (const awalan of kataBuang) {
+
+            if (
+              hasil.startsWith(awalan) &&
+              hasil.length > awalan.length + 1
+            ) {
+
+              hasil =
+                hasil.substring(
+                  awalan.length
+                );
+
+            }
+
+          }
+
+
+          hasil = hasil
+            .replace(
+              /^(ku|kau|memper|meng|mem|men|me|ber|ter|di|per|se)/,
+              ""
+            )
+            .replace(
+              /(ku|mu|nya|lah|kah|pun)$/,
+              ""
+            )
+            .replace(
+              /(kan|an|i)$/,
+              ""
+            );
+
+
+          return hasil;
+
+        })
+        .filter(
+          kata => kata.length >= 2
+        );
+
+    }
+
+
+    /* ======================================================
+       CARI JAWABAN OFFLINE
+    ====================================================== */
+
+    function cariJawabanOffline(inputUser) {
+
+      const inputBersih =
+        bersihkanTeks(inputUser);
+
+
+      if (!inputBersih) {
+
+        return "Silakan ketik sesuatu.";
+
+      }
+
+
+      /* EXACT MATCH */
+
+      if (dataLokal[inputBersih]) {
+
+        return dataLokal[inputBersih];
+
+      }
+
+
+      const kataFilterUser =
+        potongImbuhan(inputBersih);
+
+
+      const inputStemmed =
+        kataFilterUser.join(" ");
+
+
+      let jawabanTerbaik = null;
+
+      let skorTertinggi = 0;
+
+
+      for (
+        const key in dataLokal
+      ) {
+
+        const keyBersih =
+          bersihkanTeks(key);
+
+
+        const kataFilterKey =
+          potongImbuhan(keyBersih);
+
+
+        const keyStemmed =
+          kataFilterKey.join(" ");
+
+
+        let skor = 0;
+
+
+        /* FRASA */
+
+        if (
+          keyStemmed.length > 0 &&
+          inputStemmed.includes(keyStemmed)
+        ) {
+
+          skor +=
+            keyStemmed.length * 4;
+
+        }
+
+
+        /* KATA */
+
+        for (
+          const kataUser of kataFilterUser
+        ) {
+
+          for (
+            const kataKey of kataFilterKey
+          ) {
+
+            if (
+              kataUser === kataKey
+            ) {
+
+              skor += 10;
+
+            }
+
+            else if (
+              kataKey.includes(kataUser) &&
+              kataUser.length > 2
+            ) {
+
+              skor +=
+                kataUser.length * 2;
+
+            }
+
+
+            /* TYPO */
+
+            else if (
+              kataUser.length >= 5 &&
+              kataKey.length >= 5
+            ) {
+
+              if (
+                Math.abs(
+                  kataUser.length -
+                  kataKey.length
+                ) <= 1
+              ) {
+
+                let beda = 0;
+                let typoValid = false;
+
+
+                const panjang =
+                  Math.min(
+                    kataUser.length,
+                    kataKey.length
+                  );
+
+
+                for (
+                  let i = 0;
+                  i < panjang;
+                  i++
+                ) {
+
+                  if (
+                    kataUser[i] !==
+                    kataKey[i]
+                  ) {
+
+                    beda++;
+
+                    if (
+                      isTypoKeyboard(
+                        kataKey[i],
+                        kataUser[i]
+                      )
+                    ) {
+
+                      typoValid = true;
+
+                    }
+
+                  }
+
+                }
+
+
+                if (
+                  beda === 1 &&
+                  typoValid
+                ) {
+
+                  skor += 6;
+
+                }
+
+              }
+
+            }
+
+          }
+
+        }
+
+
+        if (
+          skor > skorTertinggi
+        ) {
+
+          skorTertinggi =
+            skor;
+
+          jawabanTerbaik =
+            dataLokal[key];
+
+        }
+
+      }
+
+
+      if (
+        jawabanTerbaik &&
+        skorTertinggi > 3
+      ) {
+
+        return jawabanTerbaik;
+
+      }
+
+
+      if (
+        appData.language === "en"
+      ) {
+
+        return "Sorry, I don't have a response for that in offline mode.";
+
+      }
+
+
+      return "Maaf, respon untuk kata itu belum dimasukkan ke dialog offline.";
+
+    }
+
+
+    /* ======================================================
+       TRANSLASI UI
+    ====================================================== */
+
+    const translations = {
+
+      id: {
+
+        newChat: "Obrolan Baru",
+        mode: "Mode",
+        language: "Bahasa",
+        conversations: "Obrolan",
+        exit: "Keluar",
+
+        placeholder:
+          "Ketik pesan...",
+
+        statusOffline:
+          "Offline",
+
+        statusOnline:
+          "Online",
+
+        welcome:
+          "Halo! Saya GnaAI.<br>Ada yang bisa saya bantu?",
+
+        note:
+          "GnaAI dapat memberikan jawaban yang mungkin tidak selalu benar.",
+
+        deleteTitle:
+          "Hapus Obrolan?",
+
+        deleteText:
+          "Apakah kamu yakin untuk menghapus obrolan ini?",
+
+        yes:
+          "Ya",
+
+        no:
+          "Tidak"
+
+      },
+
+
+      en: {
+
+        newChat:
+          "New Chat",
+
+        mode:
+          "Mode",
+
+        language:
+          "Language",
+
+        conversations:
+          "Conversations",
+
+        exit:
+          "Exit",
+
+        placeholder:
+          "Type a message...",
+
+        statusOffline:
+          "Offline",
+
+        statusOnline:
+          "Online",
+
+        welcome:
+          "Hello! I'm GnaAI.<br>How can I help you?",
+
+        note:
+          "GnaAI may provide answers that are not always correct.",
+
+        deleteTitle:
+          "Delete Conversation?",
+
+        deleteText:
+          "Are you sure you want to delete this conversation?",
+
+        yes:
+          "Yes",
+
+        no:
+          "No"
+
+      }
+
+    };
+
+
+    /* ======================================================
+       ELEMENT
+    ====================================================== */
+
+    const sidebar =
+      document.getElementById("sidebar");
+
+    const overlay =
+      document.getElementById("overlay");
+
+    const menuButton =
+      document.getElementById("menuButton");
+
+    const closeSidebar =
+      document.getElementById("closeSidebar");
+
+    const exitSidebar =
+      document.getElementById("exitSidebar");
+
+    const newChatButton =
+      document.getElementById("newChatButton");
+
+    const chatList =
+      document.getElementById("chatList");
+
+    const messages =
+      document.getElementById("messages");
+
+    const messageInput =
+      document.getElementById("messageInput");
+
+    const sendButton =
+      document.getElementById("sendButton");
+
+    const statusText =
+      document.getElementById("statusText");
+
+    const statusDot =
+      document.getElementById("statusDot");
+
+    const welcome =
+      document.getElementById("welcome");
+
+    const welcomeText =
+      document.getElementById("welcomeText");
+
+    const inputNote =
+      document.getElementById("inputNote");
+
+    const deleteModal =
+      document.getElementById("deleteModal");
+
+    const deleteTitle =
+      document.getElementById("deleteTitle");
+
+    const deleteText =
+      document.getElementById("deleteText");
+
+    const confirmDelete =
+      document.getElementById("confirmDelete");
+
+    const cancelDelete =
+      document.getElementById("cancelDelete");
+
+
+    /* ======================================================
+       SIDEBAR
+    ====================================================== */
+
+    function bukaSidebar() {
+
+      sidebar.classList.add("open");
+
+      overlay.classList.add("show");
+
+    }
+
+
+    function tutupSidebar() {
+
+      sidebar.classList.remove("open");
+
+      overlay.classList.remove("show");
+
+    }
+
+
+    menuButton.addEventListener(
+      "click",
+      bukaSidebar
+    );
+
+
+    closeSidebar.addEventListener(
+      "click",
+      tutupSidebar
+    );
+
+
+    exitSidebar.addEventListener(
+      "click",
+      tutupSidebar
+    );
+
+
+    overlay.addEventListener(
+      "click",
+      tutupSidebar
+    );
+
+
+    // Tombol + Obrolan Baru
+    newChatButton.addEventListener(
+      "click",
+      () => {
+        buatChatBaru();
+      }
+    );
+
+
+    /* ======================================================
+       CHAT
+    ====================================================== */
+
+    function buatIdChat() {
+
+      return (
+        Date.now().toString() +
+        Math.random()
+          .toString(36)
+          .substring(2)
+      );
+
+    }
+
+
+    function buatChatBaru() {
+
+      const chat = {
+
+        id: buatIdChat(),
+
+        title:
+          appData.language === "en"
+            ? "New Chat"
+            : "Obrolan Baru",
+
+        messages: []
+
+      };
+
+
+      appData.chats.unshift(chat);
+
+      appData.activeChatId =
+        chat.id;
+
+
+      simpanData();
+
+      renderChatList();
+
+      tampilkanChatAktif();
+
+      tutupSidebar();
+
+      messageInput.focus();
+
+    }
+
+
+    function dapatkanChatAktif() {
+
+      return appData.chats.find(
+        chat =>
+          chat.id ===
+          appData.activeChatId
+      );
+
+    }
+
+
+    function renderChatList() {
+
+      chatList.innerHTML = "";
+
+
+      if (
+        appData.chats.length === 0
+      ) {
+
+        const kosong =
+          document.createElement("div");
+
+        kosong.style.color =
+          "var(--muted)";
+
+        kosong.style.fontSize =
+          "13px";
+
+        kosong.style.padding =
+          "10px";
+
+        kosong.textContent =
+          appData.language === "en"
+            ? "No conversations yet."
+            : "Belum ada obrolan.";
+
+        chatList.appendChild(kosong);
+
+        return;
+
+      }
+
+
+      appData.chats.forEach(
+        chat => {
+
+          const item =
+            document.createElement("div");
+
+
+          item.className =
+            "chat-item";
+
+
+          if (
+            chat.id ===
+            appData.activeChatId
+          ) {
+
+            item.classList.add(
+              "active"
+            );
+
+          }
+
+
+          const name =
+            document.createElement("div");
+
+          name.className =
+            "chat-name";
+
+          name.textContent =
+            chat.title;
+
+
+          name.addEventListener(
+            "click",
+            () => {
+
+              appData.activeChatId =
+                chat.id;
+
+              simpanData();
+
+              renderChatList();
+
+              tampilkanChatAktif();
+
+              tutupSidebar();
+
+            }
+          );
+
+
+          const deleteButton =
+            document.createElement("button");
+
+          deleteButton.className =
+            "delete-chat";
+
+          deleteButton.title =
+            appData.language === "en"
+              ? "Delete"
+              : "Hapus";
+
+          deleteButton.textContent =
+            "🗑";
+
+
+          deleteButton.addEventListener(
+            "click",
+            event => {
+
+              event.stopPropagation();
+
+              bukaModalHapus(
+                chat.id
+              );
+
+            }
+          );
+
+
+          item.appendChild(name);
+
+          item.appendChild(
+            deleteButton
+          );
+
+          chatList.appendChild(item);
+
+        }
+      );
+
+    }
+
+
+    /* ======================================================
+       DELETE CHAT
+    ====================================================== */
+
+    let chatYangAkanDihapus =
+      null;
+
+
+    function bukaModalHapus(
+      chatId
+    ) {
+
+      chatYangAkanDihapus =
+        chatId;
+
+      deleteModal.classList.add(
+        "show"
+      );
+
+    }
+
+
+    function tutupModalHapus() {
+
+      chatYangAkanDihapus =
+        null;
+
+      deleteModal.classList.remove(
+        "show"
+      );
+
+    }
+
+
+    cancelDelete.addEventListener(
+      "click",
+      tutupModalHapus
+    );
+
+
+    confirmDelete.addEventListener(
+      "click",
+      () => {
+
+        if (
+          !chatYangAkanDihapus
+        ) {
+
+          tutupModalHapus();
+
+          return;
+
+        }
+
+
+        appData.chats =
+          appData.chats.filter(
+            chat =>
+              chat.id !==
+              chatYangAkanDihapus
+          );
+
+
+        if (
+          appData.activeChatId ===
+          chatYangAkanDihapus
+        ) {
+
+          if (
+            appData.chats.length > 0
+          ) {
+
+            appData.activeChatId =
+              appData.chats[0].id;
+
+          } else {
+
+            buatChatBaru();
+
+          }
+
+        }
+
+
+        simpanData();
+
+        renderChatList();
+
+        tampilkanChatAktif();
+
+        tutupModalHapus();
+
+      }
+    );
+
+
+    /* ======================================================
+       TAMPILKAN CHAT
+    ====================================================== */
+
+    function tampilkanChatAktif() {
+
+      messages.innerHTML = "";
+
+
+      const chat =
+        dapatkanChatAktif();
+
+
+      if (
+        !chat ||
+        chat.messages.length === 0
+      ) {
+
+        const welcomeElement =
+          document.createElement("div");
+
+        welcomeElement.className =
+          "welcome";
+
+        welcomeElement.innerHTML = `
+
+          <div class="welcome-logo">
+            GnaAI
+          </div>
+
+          <div
+            class="welcome-text">
+            ${translations[
+              appData.language
+            ].welcome}
+          </div>
+
+        `;
+
+        messages.appendChild(
+          welcomeElement
+        );
+
+        return;
+
+      }
+
+
+      chat.messages.forEach(
+        (pesan, index) => {
+
+          tambahkanPesanKeUI(
+            pesan.role,
+            pesan.content,
+            false,
+            index
+          );
+
+        }
+      );
+
+
+      scrollKeBawah();
+
+    }
+
+
+    /* ======================================================
+       TAMBAHKAN PESAN KE UI
+    ====================================================== */
+
+    /* ======================================================
+       KONFIRMASI HAPUS PESAN
+    ====================================================== */
+    const deleteMessageModal =
+      document.getElementById("deleteMessageModal");
+
+    const deleteMessageTitle =
+      document.getElementById("deleteMessageTitle");
+
+    const deleteMessageText =
+      document.getElementById("deleteMessageText");
+
+    const confirmDeleteMessage =
+      document.getElementById("confirmDeleteMessage");
+
+    const cancelDeleteMessage =
+      document.getElementById("cancelDeleteMessage");
+
+    let pendingDelete = null;
+
+    function konfirmasiHapusPesan(
+      role,
+      messageIndex
+    ) {
+      pendingDelete = {
+        role,
+        messageIndex
+      };
+
+      if (appData.language === "en") {
+        deleteMessageTitle.textContent =
+          "Delete Message?";
+
+        deleteMessageText.textContent =
+          role === "user"
+            ? "Are you sure you want to delete this message? Its AI reply will also be deleted."
+            : "Are you sure you want to delete this AI message?";
+
+        confirmDeleteMessage.textContent =
+          "Yes";
+
+        cancelDeleteMessage.textContent =
+          "No";
+      } else {
+        deleteMessageTitle.textContent =
+          "Hapus Pesan?";
+
+        deleteMessageText.textContent =
+          role === "user"
+            ? "Yakin ingin menghapus pesan ini? Balasan AI yang terkait juga akan dihapus."
+            : "Yakin ingin menghapus pesan AI ini?";
+
+        confirmDeleteMessage.textContent =
+          "Ya";
+
+        cancelDeleteMessage.textContent =
+          "Tidak";
+      }
+
+      deleteMessageModal.classList.add("show");
+    }
+
+    function tutupKonfirmasiHapusPesan() {
+      pendingDelete = null;
+
+      deleteMessageModal.classList.remove(
+        "show"
+      );
+    }
+
+    cancelDeleteMessage.addEventListener(
+      "click",
+      tutupKonfirmasiHapusPesan
+    );
+
+    confirmDeleteMessage.addEventListener(
+      "click",
+      () => {
+        if (!pendingDelete) return;
+
+        const {
+          role,
+          messageIndex
+        } = pendingDelete;
+
+        const chat =
+          dapatkanChatAktif();
+
+        if (!chat) {
+          tutupKonfirmasiHapusPesan();
+          return;
+        }
+
+        if (role === "user") {
+          /*
+           * Hapus pesan user + balasan AI
+           */
+          chat.messages.splice(
+            messageIndex,
+            2
+          );
+        } else {
+          /*
+           * Hanya hapus pesan AI
+           */
+          chat.messages.splice(
+            messageIndex,
+            1
+          );
+        }
+
+        simpanData();
+        tutupKonfirmasiHapusPesan();
+        tampilkanChatAktif();
+        renderChatList();
+      }
+    );
+
+    deleteMessageModal.addEventListener(
+      "click",
+      event => {
+        if (
+          event.target ===
+          deleteMessageModal
+        ) {
+          tutupKonfirmasiHapusPesan();
+        }
+      }
+    );
+
+    document.addEventListener(
+      "keydown",
+      event => {
+        if (
+          event.key === "Escape" &&
+          deleteMessageModal.classList.contains(
+            "show"
+          )
+        ) {
+          tutupKonfirmasiHapusPesan();
+        }
+      }
+    );
+
+
+    function tambahkanPesanKeUI(
+      role,
+      content,
+      scroll = true,
+      messageIndex = null
+    ) {
+      const row = document.createElement("div");
+
+      row.className =
+        "message-row " +
+        (role === "user" ? "user" : "ai");
+
+      const message =
+        document.createElement("div");
+
+      message.className =
+        "message " +
+        (role === "user" ? "user" : "ai");
+
+      message.textContent = content;
+
+      /* ==================================================
+         MENU PESAN — TEKAN & TAHAN
+      ================================================== */
+      const actions =
+        document.createElement("div");
+
+      actions.className = "message-actions";
+
+      const copyButton =
+        document.createElement("button");
+
+      copyButton.textContent =
+        appData.language === "en"
+          ? "Copy"
+          : "Salin";
+
+      copyButton.addEventListener("click", async event => {
+        event.stopPropagation();
+
+        try {
+          if (navigator.clipboard) {
+            await navigator.clipboard.writeText(content);
+          } else {
+            const temp = document.createElement("textarea");
+            temp.value = content;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand("copy");
+            temp.remove();
+          }
+
+          copyButton.textContent =
+            appData.language === "en"
+              ? "Copied!"
+              : "Tersalin!";
+
+          setTimeout(() => {
+            copyButton.textContent =
+              appData.language === "en"
+                ? "Copy"
+                : "Salin";
+            actions.classList.remove("show");
+          }, 800);
+
+        } catch (error) {
+          console.error("Gagal menyalin:", error);
+        }
+      });
+
+      actions.appendChild(copyButton);
+
+      /* ==================================================
+         EDIT — HANYA PESAN USER
+      ================================================== */
+      if (role === "user" && messageIndex !== null) {
+        const editButton =
+          document.createElement("button");
+
+        editButton.className = "edit-message";
+
+        editButton.textContent =
+          appData.language === "en"
+            ? "Edit"
+            : "Edit";
+
+        editButton.addEventListener("click", event => {
+          event.stopPropagation();
+          actions.classList.remove("show");
+          mulaiEditPesan(messageIndex);
+        });
+
+        actions.appendChild(editButton);
+      }
+
+      /* ==================================================
+         HAPUS PESAN
+         - Jika USER dihapus:
+           balasan AI setelahnya ikut dihapus.
+         - Jika AI dihapus:
+           hanya balasan AI tersebut yang dihapus.
+      ================================================== */
+      const deleteButton =
+        document.createElement("button");
+
+      deleteButton.className = "danger";
+
+      deleteButton.textContent =
+        appData.language === "en"
+          ? "Delete"
+          : "Hapus";
+
+      deleteButton.addEventListener("click", event => {
+        event.stopPropagation();
+
+        if (messageIndex === null) return;
+
+        actions.classList.remove("show");
+
+        konfirmasiHapusPesan(
+          role,
+          messageIndex
+        );
+      });
+
+      actions.appendChild(deleteButton);
+      message.appendChild(actions);
+      row.appendChild(message);
+      messages.appendChild(row);
+
+      /* ==================================================
+         LONG PRESS / RIGHT CLICK
+      ================================================== */
+      let pressTimer = null;
+
+      const bukaMenu = () => {
+        document
+          .querySelectorAll(".message-actions.show")
+          .forEach(menu => {
+            menu.classList.remove("show");
+          });
+
+        actions.classList.add("show");
+      };
+
+      message.addEventListener("contextmenu", event => {
+        event.preventDefault();
+        bukaMenu();
+      });
+
+      /*
+       * LONG PRESS:
+       * Lepas setelah menu muncul TIDAK menutup menu.
+       * Timer hanya dibatalkan jika belum mencapai 600ms.
+       */
+      let longPressTriggered = false;
+
+      message.addEventListener("mousedown", () => {
+        longPressTriggered = false;
+
+        pressTimer = setTimeout(() => {
+          longPressTriggered = true;
+          bukaMenu();
+        }, 600);
+      });
+
+      message.addEventListener("mouseup", () => {
+        // Jangan sembunyikan menu di sini.
+        // Jika timer belum selesai, batalkan long press.
+        if (!longPressTriggered) {
+          clearTimeout(pressTimer);
+        }
+      });
+
+      message.addEventListener("mouseleave", () => {
+        if (!longPressTriggered) {
+          clearTimeout(pressTimer);
+        }
+      });
+
+      message.addEventListener("touchstart", () => {
+        longPressTriggered = false;
+
+        pressTimer = setTimeout(() => {
+          longPressTriggered = true;
+          bukaMenu();
+        }, 600);
+      }, { passive: true });
+
+      message.addEventListener("touchend", () => {
+        // Menu tetap terbuka setelah jari dilepas.
+        if (!longPressTriggered) {
+          clearTimeout(pressTimer);
+        }
+      });
+
+      message.addEventListener("touchcancel", () => {
+        if (!longPressTriggered) {
+          clearTimeout(pressTimer);
+        }
+      });
+
+      message.addEventListener("touchmove", () => {
+        // Gerakan sebelum long press dianggap batal.
+        if (!longPressTriggered) {
+          clearTimeout(pressTimer);
+        }
+      });
+
+      if (scroll) {
+        scrollKeBawah();
+      }
+    }
+
+    /* ======================================================
+       EDIT PESAN USER
+       Setelah diedit:
+       1. Isi pesan user diganti.
+       2. Balasan AI lama dihapus.
+       3. Jawaban baru dibuat ulang memakai logika
+          kata kunci yang sama.
+    ====================================================== */
+    async function mulaiEditPesan(messageIndex) {
+      const chat = dapatkanChatAktif();
+
+      if (!chat) return;
+
+      const pesan = chat.messages[messageIndex];
+
+      if (!pesan || pesan.role !== "user") {
+        return;
+      }
+
+      const oldContent = pesan.content;
+
+      const box =
+        document.createElement("div");
+
+      box.className = "edit-message-box";
+
+      const textarea =
+        document.createElement("textarea");
+
+      textarea.value = oldContent;
+
+      const buttons =
+        document.createElement("div");
+
+      buttons.className = "edit-message-buttons";
+
+      const cancelButton =
+        document.createElement("button");
+
+      cancelButton.textContent =
+        appData.language === "en"
+          ? "Cancel"
+          : "Batal";
+
+      const saveButton =
+        document.createElement("button");
+
+      saveButton.textContent =
+        appData.language === "en"
+          ? "Save & Regenerate"
+          : "Simpan & Buat Ulang";
+
+      buttons.appendChild(cancelButton);
+      buttons.appendChild(saveButton);
+
+      box.appendChild(textarea);
+      box.appendChild(buttons);
+
+      /*
+       * Sementara tampilkan editor di bawah pesan.
+       */
+      const rows =
+        messages.querySelectorAll(".message-row");
+
+      const targetRow = rows[messageIndex];
+
+      if (targetRow) {
+        targetRow.replaceWith(box);
+      } else {
+        messages.appendChild(box);
+      }
+
+      textarea.focus();
+      textarea.select();
+
+      cancelButton.addEventListener("click", () => {
+        tampilkanChatAktif();
+      });
+
+      saveButton.addEventListener("click", async () => {
+        const newText =
+          textarea.value.trim();
+
+        if (!newText) return;
+
+        saveButton.disabled = true;
+        cancelButton.disabled = true;
+
+        /*
+         * Ganti pesan user.
+         */
+        pesan.content = newText;
+
+        /*
+         * Hapus balasan AI lama.
+         */
+        if (
+          chat.messages[messageIndex + 1] &&
+          chat.messages[messageIndex + 1].role === "ai"
+        ) {
+          chat.messages.splice(
+            messageIndex + 1,
+            1
+          );
+        }
+
+        /*
+         * Judul chat mengikuti pesan pertama.
+         */
+        if (messageIndex === 0) {
+          chat.title =
+            newText.length > 30
+              ? newText.substring(0, 30) + "..."
+              : newText;
+        }
+
+        simpanData();
+        tampilkanChatAktif();
+        renderChatList();
+
+        /*
+         * Tampilkan typing.
+         */
+        const typingRow =
+          document.createElement("div");
+
+        typingRow.className =
+          "message-row ai";
+
+        typingRow.id =
+          "typingIndicator";
+
+        typingRow.innerHTML = `
+          <div class="message ai">
+            <div class="typing">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+          </div>
+        `;
+
+        messages.appendChild(typingRow);
+        scrollKeBawah();
+
+        let jawaban;
+
+        /*
+         * PENTING:
+         * Gunakan logika jawaban yang sama dengan
+         * kirimPesan(), jadi kata kunci offline
+         * tetap bekerja.
+         */
+        if (appData.mode === "offline") {
+          await tunggu(250);
+          jawaban =
+            cariJawabanOffline(newText);
+        } else {
+          jawaban =
+            await jawabOnline(newText);
+        }
+
+        const typing =
+          document.getElementById(
+            "typingIndicator"
+          );
+
+        if (typing) {
+          typing.remove();
+        }
+
+        chat.messages.splice(
+          messageIndex + 1,
+          0,
+          {
+            role: "ai",
+            content: jawaban
+          }
+        );
+
+        simpanData();
+        tampilkanChatAktif();
+      });
+    }
+
+
+    function scrollKeBawah() {
+
+      setTimeout(
+        () => {
+
+          messages.scrollTop =
+            messages.scrollHeight;
+
+        },
+        20
+      );
+
+    }
+
+
+    /* ======================================================
+       KIRIM PESAN
+    ====================================================== */
+
+    async function kirimPesan() {
+
+      const teks =
+        messageInput.value.trim();
+
+
+      if (!teks) {
+
+        return;
+
+      }
+
+
+      let chat =
+        dapatkanChatAktif();
+
+
+      if (!chat) {
+
+        buatChatBaru();
+
+        chat =
+          dapatkanChatAktif();
+
+      }
+
+
+      /* PESAN USER */
+
+      chat.messages.push({
+
+        role: "user",
+
+        content: teks
+
+      });
+
+
+      /*
+       Judul otomatis mengambil
+       pesan pertama user.
+      */
+
+      if (
+        chat.messages.length === 1
+      ) {
+
+        chat.title =
+          teks.length > 30
+            ? teks.substring(
+                0,
+                30
+              ) + "..."
+            : teks;
+
+      }
+
+
+      messageInput.value = "";
+
+      messageInput.style.height =
+        "45px";
+
+
+      simpanData();
+
+      tampilkanChatAktif();
+
+      renderChatList();
+
+
+      /* TYPING */
+
+      const typingRow =
+        document.createElement("div");
+
+      typingRow.className =
+        "message-row ai";
+
+      typingRow.id =
+        "typingIndicator";
+
+
+      typingRow.innerHTML = `
+
+        <div class="message ai">
+
+          <div class="typing">
+
+            <span></span>
+            <span></span>
+            <span></span>
+
+          </div>
+
+        </div>
+
+      `;
+
+
+      messages.appendChild(
+        typingRow
+      );
+
+
+      scrollKeBawah();
+
+
+      let jawaban;
+
+
+      if (
+        appData.mode ===
+        "offline"
+      ) {
+
+        /*
+         OFFLINE
+         */
+
+        await tunggu(250);
+
+        jawaban =
+          cariJawabanOffline(
+            teks
+          );
+
+      } else {
+
+        /*
+         ONLINE
+
+         Untuk sekarang fungsi online
+         dibuat sebagai placeholder.
+
+         Nanti di sini kita sambungkan
+         ke API/model online.
+         */
+
+        jawaban =
+          await jawabOnline(
+            teks
+          );
+
+      }
+
+
+      const typing =
+        document.getElementById(
+          "typingIndicator"
+        );
+
+
+      if (typing) {
+
+        typing.remove();
+
+      }
+
+
+      chat.messages.push({
+
+        role: "ai",
+
+        content: jawaban
+
+      });
+
+
+      simpanData();
+
+      tampilkanChatAktif();
+
+    }
+
+
+    /* ======================================================
+       MODE ONLINE
+    ====================================================== */
+
+    async function jawabOnline(input) {
+      const chat = dapatkanChatAktif();
+
+      const history = (chat?.messages || [])
+        .filter(p => p && p.content)
+        .map(p => ({
+          role: p.role,
+          content: String(p.content)
+        }));
+
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: getGnaAIUserId(),
+          message: input,
+          history
+        })
+      });
+
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (_) {
+        throw new Error("Respons server tidak valid.");
+      }
+
+      if (!response.ok) {
+        throw new Error(data.error || `Server error (${response.status}).`);
+      }
+
+      if (!data.reply) {
+        throw new Error("Gemini tidak mengembalikan jawaban.");
+      }
+
+      return data.reply;
+    }
+
+    function getGnaAIUserId() {
+      const key = "gnaai_user_id";
+      let id = localStorage.getItem(key);
+
+      if (!id) {
+        id = "gnaai-" + Date.now().toString(36) + "-" +
+             Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(key, id);
+      }
+
+      return id;
+    }
+
+
+
+    function tunggu(ms) {
+
+      return new Promise(
+        resolve =>
+          setTimeout(
+            resolve,
+            ms
+          )
+      );
+
+    }
+
+
+    /* ======================================================
+       TUTUP MENU PESAN SAAT KLIK DI LUAR
+    ====================================================== */
+    document.addEventListener("click", event => {
+      /*
+       * Klik tombol di dalam menu -> biarkan tombol menangani sendiri.
+       * Klik pada pesan/menu -> jangan tutup.
+       * Klik area lain -> baru tutup menu.
+       */
+      if (
+        !event.target.closest(".message-actions") &&
+        !event.target.closest(".message")
+      ) {
+        document
+          .querySelectorAll(".message-actions.show")
+          .forEach(menu => {
+            menu.classList.remove("show");
+          });
+      }
+    });
+
+
+    /* ======================================================
+       INPUT ENTER
+    ====================================================== */
+
+    sendButton.addEventListener(
+      "click",
+      kirimPesan
+    );
+
+
+    messageInput.addEventListener(
+      "keydown",
+      event => {
+
+        if (
+          event.key === "Enter" &&
+          !event.shiftKey
+        ) {
+
+          event.preventDefault();
+
+          kirimPesan();
+
+        }
+
+      }
+    );
+
+
+    /* AUTO RESIZE TEXTAREA */
+
+    messageInput.addEventListener(
+      "input",
+      () => {
+
+        messageInput.style.height =
+          "auto";
+
+        messageInput.style.height =
+          Math.min(
+            messageInput.scrollHeight,
+            130
+          ) + "px";
+
+      }
+    );
+
+
+    /* ======================================================
+       MODE
+    ====================================================== */
+
+    const offlineButton =
+      document.getElementById(
+        "offlineButton"
+      );
+
+    const onlineButton =
+      document.getElementById(
+        "onlineButton"
+      );
+
+
+    function updateModeUI() {
+
+      offlineButton.classList.toggle(
+        "active",
+        appData.mode ===
+          "offline"
+      );
+
+
+      onlineButton.classList.toggle(
+        "active",
+        appData.mode ===
+          "online"
+      );
+
+
+      if (
+        appData.mode ===
+        "online"
+      ) {
+
+        statusText.textContent =
+          translations[
+            appData.language
+          ].statusOnline;
+
+        statusDot.className =
+          "status-dot online";
+
+      } else {
+
+        statusText.textContent =
+          translations[
+            appData.language
+          ].statusOffline;
+
+        statusDot.className =
+          "status-dot offline";
+
+      }
+
+    }
+
+
+    offlineButton.addEventListener(
+      "click",
+      () => {
+
+        appData.mode =
+          "offline";
+
+        simpanData();
+
+        updateModeUI();
+
+      }
+    );
+
+
+    onlineButton.addEventListener(
+      "click",
+      () => {
+
+        appData.mode =
+          "online";
+
+        simpanData();
+
+        updateModeUI();
+
+      }
+    );
+
+
+    /* ======================================================
+       BAHASA
+    ====================================================== */
+
+    const indonesiaButton =
+      document.getElementById(
+        "indonesiaButton"
+      );
+
+    const englishButton =
+      document.getElementById(
+        "englishButton"
+      );
+
+
+    function updateLanguageUI() {
+
+      indonesiaButton.classList.toggle(
+        "active",
+        appData.language === "id"
+      );
+
+
+      englishButton.classList.toggle(
+        "active",
+        appData.language === "en"
+      );
+
+
+      document
+        .querySelectorAll(
+          "[data-i18n]"
+        )
+        .forEach(element => {
+
+          const key =
+            element.dataset.i18n;
+
+          element.textContent =
+            translations[
+              appData.language
+            ][key];
+
+        });
+
+
+      messageInput.placeholder =
+        translations[
+          appData.language
+        ].placeholder;
+
+
+      inputNote.textContent =
+        translations[
+          appData.language
+        ].note;
+
+
+      deleteTitle.textContent =
+        translations[
+          appData.language
+        ].deleteTitle;
+
+
+      deleteText.textContent =
+        translations[
+          appData.language
+        ].deleteText;
+
+
+      confirmDelete.textContent =
+        translations[
+          appData.language
+        ].yes;
+
+
+      cancelDelete.textContent =
+        translations[
+          appData.language
+        ].no;
+
+
+      updateModeUI();
+
+      renderChatList();
+
+      tampilkanChatAktif();
+
+    }
+
+
+    indonesiaButton.addEventListener(
+      "click",
+      () => {
+
+        appData.language =
+          "id";
+
+        simpanData();
+
+        updateLanguageUI();
+
+      }
+    );
+
+
+    englishButton.addEventListener(
+      "click",
+      () => {
+
+        appData.language =
+          "en";
+
+        simpanData();
+
+        updateLanguageUI();
+
+      }
+    );
+
+
+    // Klik di luar menu pesan akan menutup menu.
+    document.addEventListener(
+      "click",
+      event => {
+        if (!event.target.closest(".message")) {
+          document
+            .querySelectorAll(".message-actions.show")
+            .forEach(menu => menu.classList.remove("show"));
+        }
+      }
+    );
+
+
+    /* ======================================================
+       ONLINE / OFFLINE INTERNET STATUS
+       
+       Ini hanya mendeteksi koneksi perangkat.
+       Tidak otomatis berarti API AI online tersedia.
+    ====================================================== */
+
+    function updateInternetStatus() {
+
+      /*
+       Kalau mode user = offline,
+       tetap tampil Offline.
+
+       Kalau mode user = online,
+       status mengikuti pilihan mode.
+      */
+
+      updateModeUI();
+
+    }
+
+
+    window.addEventListener(
+      "online",
+      updateInternetStatus
+    );
+
+
+    window.addEventListener(
+      "offline",
+      updateInternetStatus
+    );
+
+
+    /* ======================================================
+       INITIALIZE
+    ====================================================== */
+
+    function init() {
+
+      muatData();
+
+
+      /*
+       Kalau belum ada chat,
+       otomatis buat satu.
+      */
+
+      if (
+        appData.chats.length === 0
+      ) {
+
+        const chat = {
+
+          id: buatIdChat(),
+
+          title:
+            appData.language === "en"
+              ? "New Chat"
+              : "Obrolan Baru",
+
+          messages: []
+
+        };
+
+
+        appData.chats.push(
+          chat
+        );
+
+
+        appData.activeChatId =
+          chat.id;
+
+
+        simpanData();
+
+      }
+
+
+      /*
+       Kalau activeChatId hilang,
+       pilih chat pertama.
+      */
+
+      const activeExists =
+        appData.chats.some(
+          chat =>
+            chat.id ===
+            appData.activeChatId
+        );
+
+
+      if (
+        !activeExists
+      ) {
+
+        appData.activeChatId =
+          appData.chats[0].id;
+
+      }
+
+
+      simpanData();
+
+
+      updateLanguageUI();
+
+      updateModeUI();
+
+      renderChatList();
+
+      tampilkanChatAktif();
+
+    }
+
+
+    /* ======================================================
+       START
+    ====================================================== */
+
+    init();
+
+  </script>
+
+</body>
+</html>
